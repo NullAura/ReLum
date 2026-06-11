@@ -18,6 +18,11 @@ export function ChallengePanel({ progress, dispatchProgress }) {
     const result = await submitChallengeFlag(activeChallenge, flag);
     setSubmitting(false);
 
+    if (result.progress) {
+      dispatchProgress({ type: 'HYDRATE_PROGRESS', progress: result.progress });
+      return;
+    }
+
     dispatchProgress({
       type: 'FLAG_SUBMITTED',
       submission: {

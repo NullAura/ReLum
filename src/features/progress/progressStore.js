@@ -76,15 +76,18 @@ export function progressReducer(state, action) {
         ],
       };
     }
-    case 'FLAG_SUBMITTED':
+    case 'FLAG_SUBMITTED': {
+      const wasSolved = state.challengeStatus[action.submission.challengeId] === 'solved';
+      const scoreDelta = action.submission.correct && wasSolved ? 0 : action.submission.scoreDelta;
+
       return {
         ...state,
-        flagSubmissions: [action.submission, ...state.flagSubmissions].slice(0, 8),
+        flagSubmissions: [{ ...action.submission, scoreDelta }, ...state.flagSubmissions].slice(0, 8),
         challengeStatus: {
           ...state.challengeStatus,
-          [action.submission.challengeId]: action.submission.correct ? 'solved' : 'started',
+          [action.submission.challengeId]: action.submission.correct ? 'solved' : wasSolved ? 'solved' : 'started',
         },
-        score: state.score + action.submission.scoreDelta,
+        score: state.score + scoreDelta,
         auditLog: [
           {
             id: `audit-${Date.now()}`,
@@ -95,6 +98,7 @@ export function progressReducer(state, action) {
           ...state.auditLog,
         ],
       };
+    }
     default:
       return state;
   }

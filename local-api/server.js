@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { appendAuditEvent, getAuditStorageInfo, listAuditEvents } from './services/auditService.js';
 import { chatWithAiAssistant, getAiRegistryReport, planAiProviderCheck } from './services/aiService.js';
 import { listLabs, getLabRuntimeSnapshot, runLabAction } from './services/labService.js';
-import { verifyChallengeSubmission } from './services/challengeService.js';
+import { submitChallengeFlag, unlockChallengeHint } from './services/challengeService.js';
 import { getContentPackReport, getContentRegistryReport } from './services/contentRegistryService.js';
 import { loadProgressRecord, resetProgressRecord, saveProgressRecord } from './services/progressService.js';
 import { createReportRecord, getReportStorageInfo, listReportRecords } from './services/reportService.js';
@@ -191,7 +191,7 @@ async function handleRequest(request, response) {
   const challengeMatch = url.pathname.match(/^\/api\/challenges\/([^/]+)\/verify$/);
   if (request.method === 'POST' && challengeMatch) {
     const body = await readBody(request);
-    const result = verifyChallengeSubmission(challengeMatch[1], body.flag || '');
+    const result = await submitChallengeFlag(challengeMatch[1], body.flag || '');
     await appendAuditEvent({
       type: 'FLAG_SUBMITTED',
       severity: result.correct ? 'info' : 'warning',
@@ -200,7 +200,28 @@ async function handleRequest(request, response) {
       metadata: {
         correct: result.correct,
         scoreDelta: result.scoreDelta,
+        alreadySolved: result.alreadySolved,
         source: 'local-api',
+      },
+    });
+    sendJson(response, 200, result);
+    return;
+  }
+
+  const hintMatch = url.pathname.match(/^\/api\/challenges\/([^/]+)\/hints\/([^/]+)\/unlock$/);
+  if (request.method === 'POST' && hintMatch) {
+    await readBody(request);
+    const result = await unlockChallengeHint(hintMatch[1], hintMatch[2]);
+    await appendAuditEvent({
+      type: 'HINT_UNLOCKED',
+      severity: result.hint.cost > 0 && !result.alreadyUnlocked ? 'warning' : 'info',
+      message: result.alreadyUnlocked ? '提示已解锁' : '解锁提示',
+      target: result.challengeId,
+      metadata: {
+        hintId: result.hint.id,
+        cost: result.hint.cost,
+        scoreDelta: result.scoreDelta,
+        alreadyUnlocked: result.alreadyUnlocked,
       },
     });
     sendJson(response, 200, result);

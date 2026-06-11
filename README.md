@@ -8,8 +8,8 @@ ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明�
 
 - Academy 主线学习工作台
 - Lesson 当前任务文档式学习布局
-- Challenge Flag 输入和本地状态反馈
-- Hint 分级解锁交互
+- Challenge Flag 输入、本地校验和后端防重复计分
+- Hint 分级解锁、后端扣分和审计
 - 任务证据与复盘记录，优先保存到本机报告目录
 - Docker Compose 靶场运行时状态面板
 - Local API：Lab runtime、Compose 受控执行、Challenge verifier、Progress JSON store、Report JSON store、Audit JSONL log、Content Registry、AI Provider Registry、AI Gateway
@@ -55,7 +55,7 @@ Labs 页面会优先连接 Local API。API 不可用时，页面回退到静态�
 
 任务证据与复盘会优先保存到 `data/reports/`，Local API 不可用时保留浏览器 `localStorage` 暂存。报告内容用于本地学习复盘，不会发送到云端。
 
-本地 API 会把靶场操作计划、Flag 校验、复盘保存、AI Provider 检查和 AI 助教响应记录到 `data/audit.log`。Settings 页面优先读取该本机审计日志，API 不可用时回退到浏览器进度里的审计记录。
+本地 API 会把靶场操作计划、Flag 校验、Hint 解锁、复盘保存、AI Provider 检查和 AI 助教响应记录到 `data/audit.log`。Settings 页面优先读取该本机审计日志，API 不可用时回退到浏览器进度里的审计记录。
 
 Content Packs 页面会优先读取 Local API 的 Content Registry 报告，校验内容包 ID、引用完整性、运行能力和关联 Lab 安全审查。
 
@@ -98,5 +98,5 @@ data/
 - 增加内容包文件导入和 schema 文件校验
 - 增加 Docker/Compose manifest 导入向导
 - 将 Lab Runtime 从 dry-run 扩展到受控执行
-- 增加 Hint cost 后端扣分策略和尝试限制
+- 增加 Challenge 尝试频率限制
 - 扩展 Lesson Workspace 的证据采集和复盘模块

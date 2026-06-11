@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ChallengePanel } from '../challenges/ChallengePanel';
 import { challenges, lesson } from '../../content/built-in/catalog';
 import { getChallengeHintState } from '../challenges/challengeRuntime';
+import { requestHintUnlock } from '../challenges/challengeVerifierClient';
 import { LabRuntimePanel } from '../labs/LabRuntimePanel';
 import { requestAssistantReply } from './aiAssistantClient';
 
@@ -19,6 +20,7 @@ export function AssistRail({ progress, dispatchProgress }) {
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [aiInput, setAiInput] = useState('');
   const [aiStatus, setAiStatus] = useState('idle');
+  const [hintStatus, setHintStatus] = useState('');
   const [aiMessages, setAiMessages] = useState([
     {
       id: 'seed',
@@ -69,6 +71,24 @@ export function AssistRail({ progress, dispatchProgress }) {
     setAiStatus('idle');
   }
 
+  async function handleHintUnlock(hint) {
+    if (hint.unlocked) return;
+
+    try {
+      const result = await requestHintUnlock(activeChallenge.id, hint.id);
+      dispatchProgress({ type: 'HYDRATE_PROGRESS', progress: result.progress });
+      setHintStatus(result.message);
+    } catch (error) {
+      dispatchProgress({
+        type: 'UNLOCK_HINT',
+        challengeId: activeChallenge.id,
+        hintId: hint.id,
+        cost: hint.cost,
+      });
+      setHintStatus(`本地服务未连接，已用浏览器回退解锁：${error.message}`);
+    }
+  }
+
   return (
     <aside className="assist-rail" aria-label="靶场、挑战、提示和 AI 助教">
       <div className="assist-tabs" role="tablist" aria-label="辅助面板">
@@ -116,18 +136,14 @@ export function AssistRail({ progress, dispatchProgress }) {
               type="button"
               className={`hint-row ${hint.unlocked ? 'unlocked' : ''}`}
               key={hint.id}
-              onClick={() => dispatchProgress({
-                type: 'UNLOCK_HINT',
-                challengeId: activeChallenge.id,
-                hintId: hint.id,
-                cost: hint.cost,
-              })}
+              onClick={() => handleHintUnlock(hint)}
             >
               <span>提示 {index + 1}{hint.unlocked ? `：${hint.text}` : `（扣 ${hint.cost} 分解锁）`}</span>
               {!hint.unlocked && <LockKeyhole size={14} aria-hidden="true" />}
             </button>
           ))}
         </div>
+        {hintStatus && <p className="caption hint-status">{hintStatus}</p>}
         </div>
       )}
 

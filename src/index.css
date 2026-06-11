@@ -1201,6 +1201,10 @@ a {
   color: #cdeab9;
 }
 
+.hint-status {
+  margin: 8px 0 0;
+}
+
 .ai-copy {
   color: var(--muted);
   font-size: 12px;

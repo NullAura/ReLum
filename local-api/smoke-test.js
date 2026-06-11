@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { appendAuditEvent, listAuditEvents } from './services/auditService.js';
 import { chatWithAiAssistant, getAiRegistryReport, planAiProviderCheck, redactAiContext } from './services/aiService.js';
 import { getLabRuntimeSnapshot, listLabs, planLabAction, runLabAction } from './services/labService.js';
-import { verifyChallengeSubmission } from './services/challengeService.js';
+import { submitChallengeFlag, unlockChallengeHint, verifyChallengeSubmission } from './services/challengeService.js';
 import { getContentRegistryReport } from './services/contentRegistryService.js';
 import { loadProgressRecord, saveProgressRecord } from './services/progressService.js';
 import { createReportRecord, listReportRecords } from './services/reportService.js';
@@ -107,6 +107,25 @@ try {
   const reloadedRecord = await loadProgressRecord(tempDir);
   assert.equal(reloadedRecord.progress.taskStatus.scope, 'done');
   assert.equal(reloadedRecord.progress.completedTasks, 3);
+
+  const hintUnlock = await unlockChallengeHint('challenge-sqli-character-login', 'hint-2', tempDir);
+  assert.equal(hintUnlock.unlocked, true);
+  assert.equal(hintUnlock.alreadyUnlocked, false);
+  assert.equal(hintUnlock.progress.unlockedHints['challenge-sqli-character-login'].includes('hint-2'), true);
+
+  const hintUnlockAgain = await unlockChallengeHint('challenge-sqli-character-login', 'hint-2', tempDir);
+  assert.equal(hintUnlockAgain.alreadyUnlocked, true);
+
+  const firstSubmit = await submitChallengeFlag('challenge-sqli-character-login', 'RL{demo_flag}', tempDir);
+  assert.equal(firstSubmit.correct, true);
+  assert.equal(firstSubmit.scoreDelta, 50);
+  assert.equal(firstSubmit.progress.challengeStatus['challenge-sqli-character-login'], 'solved');
+
+  const secondSubmit = await submitChallengeFlag('challenge-sqli-character-login', 'RL{demo_flag}', tempDir);
+  assert.equal(secondSubmit.correct, true);
+  assert.equal(secondSubmit.alreadySolved, true);
+  assert.equal(secondSubmit.scoreDelta, 0);
+  assert.equal(secondSubmit.progress.score, firstSubmit.progress.score);
 
   const reportRecord = await createReportRecord({
     lessonId: 'lesson-sqli-character',

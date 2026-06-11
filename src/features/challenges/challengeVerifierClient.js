@@ -42,3 +42,17 @@ export async function submitChallengeFlag(challenge, flag) {
     };
   }
 }
+
+export async function requestHintUnlock(challengeId, hintId) {
+  const response = await fetch(`${getApiBase()}/api/challenges/${challengeId}/hints/${hintId}/unlock`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+
+  if (!response.ok) {
+    throw new Error(`本地服务返回 ${response.status}`);
+  }
+
+  return response.json();
+}
