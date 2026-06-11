@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { listLabs, getLabRuntimeSnapshot, planLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
+import { getContentPackReport, getContentRegistryReport } from './services/contentRegistryService.js';
 import { loadProgressRecord, resetProgressRecord, saveProgressRecord } from './services/progressService.js';
 
 const port = Number(process.env.RELUM_LOCAL_API_PORT || 4174);
@@ -51,6 +52,17 @@ async function handleRequest(request, response) {
 
   if (request.method === 'GET' && url.pathname === '/api/progress') {
     sendJson(response, 200, await loadProgressRecord());
+    return;
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/content-packs') {
+    sendJson(response, 200, getContentRegistryReport());
+    return;
+  }
+
+  const contentPackMatch = url.pathname.match(/^\/api\/content-packs\/([^/]+)$/);
+  if (request.method === 'GET' && contentPackMatch) {
+    sendJson(response, 200, getContentPackReport(contentPackMatch[1]));
     return;
   }
 

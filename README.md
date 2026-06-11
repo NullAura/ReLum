@@ -2,7 +2,7 @@
 
 ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明书》和《下一代学习型靶场架构设计说明书》重新设计的前端原型项目。
 
-本项目不依赖原 ReLum 代码结构，目标是从零实现一套本地优先、路径驱动、边学边动手的网络安全学习型靶场体验。当前实现已经加入本地 API 雏形，用于承载 Lab 运行时、Compose 命令计划、安全审查、Challenge 校验和 Progress JSON 存储。
+本项目不依赖原 ReLum 代码结构，目标是从零实现一套本地优先、路径驱动、边学边动手的网络安全学习型靶场体验。当前实现已经加入本地 API 雏形，用于承载 Lab 运行时、Compose 命令计划、安全审查、Challenge 校验、Progress JSON 存储和 Content Registry 校验。
 
 ## 当前实现范围
 
@@ -11,7 +11,7 @@ ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明�
 - Challenge Flag 输入和本地状态反馈
 - Hint 分级解锁交互
 - Docker Compose 靶场运行时状态面板
-- Local API：Lab runtime、Compose dry-run、Challenge verifier、Progress JSON store
+- Local API：Lab runtime、Compose dry-run、Challenge verifier、Progress JSON store、Content Registry
 - Labs 管理页面、Manifest 安全审查和操作计划
 - `labs/sqli-basic` 本地靶场模块目录契约
 - Blue Team Cases 列表
@@ -56,6 +56,8 @@ Labs 页面会优先连接 Local API。API 不可用时，页面回退到静态�
 
 学习进度会优先保存到 `data/progress.json`，Local API 不可用时保留浏览器 `localStorage` 回退。
 
+Content Packs 页面会优先读取 Local API 的 Content Registry 报告，校验内容包 ID、引用完整性、运行能力和关联 Lab 安全审查。
+
 ## 验证
 
 ```bash
@@ -67,31 +69,31 @@ npm run verify
 ## 目录结构
 
 ```text
+local-api/
+├── server.js
+└── services/
+labs/
+└── sqli-basic/
 src/
 ├── app/
-│   └── shell/
 ├── content/
-│   └── built-in/
 ├── features/
 │   ├── academy/
 │   ├── cases/
 │   ├── challenges/
+│   ├── content-packs/
 │   ├── labs/
-│   └── lessons/
-├── local-api/
-│   ├── server.js
-│   └── services/
-├── labs/
-│   └── sqli-basic/
+│   ├── lessons/
+│   └── progress/
 └── shared/
-    └── components/
+data/
+└── .gitkeep
 ```
 
 ## 后续开发方向
 
-- 引入真实 Content Registry 和 schema 校验
-- 实现 Progress reducer 与本地持久化
+- 增加内容包文件导入和 schema 文件校验
 - 增加 Docker/Compose manifest 导入向导
-- 增加真实 Lab Runtime API
-- 增加 Challenge verifier、Hint cost 和计分系统
+- 将 Lab Runtime 从 dry-run 扩展到受控执行
+- 增加 Hint cost 后端扣分策略和尝试限制
 - 扩展 Lesson Workspace 的证据采集和复盘模块

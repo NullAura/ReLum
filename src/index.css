@@ -823,6 +823,13 @@ a {
   align-items: center;
 }
 
+.review-row small {
+  display: block;
+  margin-top: 2px;
+  color: var(--subtle);
+  font-size: 11px;
+}
+
 .review-row strong {
   display: block;
   color: var(--text);

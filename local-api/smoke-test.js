@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getLabRuntimeSnapshot, listLabs, planLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
+import { getContentRegistryReport } from './services/contentRegistryService.js';
 import { loadProgressRecord, saveProgressRecord } from './services/progressService.js';
 
 const labs = listLabs();
@@ -28,6 +29,12 @@ assert.equal(invalidFlag.message, 'Flag 格式应为 RL{...}。');
 const validFlag = verifyChallengeSubmission('challenge-sqli-character-login', 'RL{demo_flag}');
 assert.equal(validFlag.correct, true);
 assert.equal(validFlag.scoreDelta, 50);
+
+const registryReport = getContentRegistryReport();
+assert.equal(registryReport.connection, 'local-api');
+assert.equal(registryReport.activeReport.status, 'valid');
+assert.equal(registryReport.activeReport.summary.challengeCount, 3);
+assert.equal(registryReport.activeReport.checks.every((check) => check.pass || check.severity === 'warning'), true);
 
 const tempDir = await mkdtemp(join(tmpdir(), 'relum-progress-'));
 try {
