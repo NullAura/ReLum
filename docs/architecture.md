@@ -185,6 +185,15 @@ content-pack/
 - 保存明文答案或敏感 Flag 校验逻辑。
 - 绕过 Local API 修改进度、分数和审计日志。
 
+当前前端模块边界：
+
+- `src/app/shell/`：只承载应用外壳、顶部导航和视图分发，不组合具体课程、靶场或设置业务。
+- `src/features/learning/`：承载学习页整体编排，包括学习概览、路径面板、当前任务和辅助工具区。
+- `src/features/lessons/`：只处理 Lesson 内容、任务清单和任务教程结构，不关心全局导航。
+- `src/features/labs/`：只处理 Lab 运行时状态、操作计划和 Manifest 安全审查展示。
+- `src/features/challenges/`：只处理 Challenge 状态、提示、Flag 提交和校验反馈。
+- `src/features/settings/`：只处理 Docker、AI Provider、安全策略和审计相关配置展示。
+
 ## 9. 安全架构
 
 Safety Guard 在 Lab 启动前执行：

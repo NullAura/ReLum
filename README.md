@@ -7,7 +7,7 @@ ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明�
 ## 当前实现范围
 
 - Academy 主线学习工作台
-- Lesson 当前任务三栏/两栏响应式布局
+- Lesson 当前任务文档式学习布局
 - Challenge Flag 输入和本地状态反馈
 - Hint 分级解锁交互
 - Docker Compose 靶场运行时状态面板
@@ -17,15 +17,11 @@ ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明�
 - Blue Team Cases 列表
 - Content Packs 校验入口
 - Settings 运行时、AI、安全策略和审计日志
-- 深色、高密度、操作型产品视觉系统
+- 深色、低噪声、操作型产品视觉系统
 
-## 设计参考
+## 设计方向
 
-产品设计概念图保存在：
-
-`docs/design/relum-next-workbench-concept.png`
-
-该概念图定义了当前实现的主屏布局、信息层级、深色调色板、紧凑控件、三栏工作台和底部进度条。
+当前前端采用顶部导航、居中学习正文和下沉式辅助工具区。学习路径、任务、挑战、提示、靶场运行时和 AI 助教保持可操作，但避免把产品定位、竞品调研和架构原则展示给最终用户；这些说明只保留在 `docs/requirements.md` 和 `docs/architecture.md`。
 
 ## 技术栈
 
