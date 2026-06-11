@@ -2,18 +2,21 @@ import { Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { challenges } from '../../content/built-in/catalog';
 import { Badge } from '../../shared/components/Status';
-import { verifyChallengeFlag } from './challengeRuntime';
+import { submitChallengeFlag } from './challengeVerifierClient';
 
 const activeChallenge = challenges[0];
 
 export function ChallengePanel({ progress, dispatchProgress }) {
   const [flag, setFlag] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const latestSubmission = progress.flagSubmissions.find((item) => item.challengeId === activeChallenge.id);
   const challengeStatus = progress.challengeStatus[activeChallenge.id] || activeChallenge.status;
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    const result = verifyChallengeFlag(activeChallenge, flag);
+    setSubmitting(true);
+    const result = await submitChallengeFlag(activeChallenge, flag);
+    setSubmitting(false);
 
     dispatchProgress({
       type: 'FLAG_SUBMITTED',
@@ -23,6 +26,7 @@ export function ChallengePanel({ progress, dispatchProgress }) {
         correct: result.correct,
         message: result.message,
         scoreDelta: result.scoreDelta,
+        source: result.source,
         submittedAt: new Date().toISOString(),
       },
     });
@@ -48,7 +52,9 @@ export function ChallengePanel({ progress, dispatchProgress }) {
           value={flag}
           onChange={(event) => setFlag(event.target.value)}
         />
-        <button type="submit" className="primary-btn">提交 Flag</button>
+        <button type="submit" className="primary-btn" disabled={submitting}>
+          {submitting ? '验证中' : '提交 Flag'}
+        </button>
       </form>
       <p className="caption" style={{ marginTop: 10 }}>
         提交记录：{latestSubmission ? latestSubmission.message : '尚未提交'}

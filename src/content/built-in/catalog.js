@@ -207,7 +207,7 @@ export const challenges = [
     hintsUnlocked: 1,
     hintsTotal: 3,
     target: '获取管理员账户中的 Flag',
-    flagRule: { type: 'static-demo', value: 'RL{demo_flag}' },
+    verifier: { type: 'local-api', endpoint: '/api/challenges/challenge-sqli-character-login/verify' },
     hints: [
       { id: 'hint-1', level: 1, cost: 0, text: '观察响应长度和登录状态。' },
       { id: 'hint-2', level: 2, cost: 5, text: '确认输入是否处在单引号字符串上下文中。' },

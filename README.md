@@ -60,7 +60,7 @@ Labs 页面会优先连接 Local API。API 不可用时，页面回退到静态�
 npm run verify
 ```
 
-该命令执行 ESLint、生产构建和 Local API smoke test。
+该命令执行 ESLint、生产构建、Local API smoke test 和客户端密钥泄露扫描，确保 Challenge 答案不会进入 `src` 或 `dist` 客户端产物。
 
 ## 目录结构
 

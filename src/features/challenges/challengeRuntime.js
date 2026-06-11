@@ -1,4 +1,4 @@
-export function verifyChallengeFlag(challenge, flag) {
+export function validateFlagFormat(flag) {
   const trimmed = flag.trim();
 
   if (!trimmed) {
@@ -17,12 +17,10 @@ export function verifyChallengeFlag(challenge, flag) {
     };
   }
 
-  const correct = trimmed === challenge.flagRule?.value;
-
   return {
-    correct,
-    scoreDelta: correct ? challenge.points : 0,
-    message: correct ? 'Flag 正确，挑战已完成。' : '格式正确，但 Flag 不匹配。',
+    correct: null,
+    scoreDelta: 0,
+    message: 'Flag 格式正确，等待本地验证器校验。',
   };
 }
 

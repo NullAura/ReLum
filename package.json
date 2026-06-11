@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "verify:api": "node local-api/smoke-test.js",
-    "verify": "npm run lint && npm run build && npm run verify:api"
+    "verify:secrets": "node scripts/check-client-secrets.js",
+    "verify": "npm run lint && npm run build && npm run verify:api && npm run verify:secrets"
   },
   "dependencies": {
     "lucide-react": "^1.17.0",
