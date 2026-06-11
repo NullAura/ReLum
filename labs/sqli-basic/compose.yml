@@ -2,18 +2,24 @@ name: relum-next-sqli-basic
 
 services:
   web:
-    image: ghcr.io/relum-next/sqli-basic:0.1.0
+    image: python:3.12-alpine
     restart: unless-stopped
+    working_dir: /app
+    command: ["python", "/app/server.py"]
     ports:
       - "127.0.0.1:${RELUM_SQLI_WEB_PORT:-18080}:80"
     environment:
-      MYSQL_HOST: db
-      MYSQL_DATABASE: relum_sqli
-      MYSQL_USER: relum
-      MYSQL_PASSWORD: relum_local_password
-    depends_on:
-      db:
-        condition: service_healthy
+      RELUM_SQLI_DB_PATH: /data/relum_sqli.db
+      RELUM_SQLI_SEED_PATH: /seed/001-init.sql
+    volumes:
+      - sqli-data:/data
+      - ./app:/app:ro
+      - ./seed:/seed:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1/health', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
     networks:
       - relum-range
     read_only: true
@@ -22,45 +28,9 @@ services:
     mem_limit: 512m
     cpus: 1
 
-  db:
-    image: mysql:8
-    restart: unless-stopped
-    environment:
-      MYSQL_DATABASE: relum_sqli
-      MYSQL_USER: relum
-      MYSQL_PASSWORD: relum_local_password
-      MYSQL_ROOT_PASSWORD: relum_root_local_password
-    volumes:
-      - mysql-data:/var/lib/mysql
-      - ./seed:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
-      interval: 10s
-      timeout: 5s
-      retries: 8
-    networks:
-      - relum-range
-    mem_limit: 512m
-    cpus: 1
-
-  phpmyadmin:
-    image: phpmyadmin:latest
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:${RELUM_SQLI_PMA_PORT:-18081}:80"
-    environment:
-      PMA_HOST: db
-    depends_on:
-      db:
-        condition: service_healthy
-    networks:
-      - relum-range
-    mem_limit: 256m
-    cpus: 0.5
-
 networks:
   relum-range:
-    internal: true
+    driver: bridge
 
 volumes:
-  mysql-data:
+  sqli-data:

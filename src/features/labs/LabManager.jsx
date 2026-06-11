@@ -43,9 +43,9 @@ export function LabManager() {
     };
   }, []);
 
-  async function handleAction(action) {
+async function handleAction(action) {
     try {
-      const result = await requestLabAction(labManifest.id, action);
+      const result = await requestLabAction(labManifest.id, action, { execute: true });
       setActionResult(result);
       setRuntimeError('');
     } catch (error) {
@@ -127,10 +127,16 @@ export function LabManager() {
               </code>
             </div>
             <div>
-              <span className="caption">执行策略</span>
+              <span className="caption">执行结果</span>
               <p className="ai-copy">
-                {actionResult?.reason || '当前只生成操作计划；真实执行需要在本地服务中开启受控执行。'}
+                {actionResult?.reason || '点击启动、停止、重置或日志后，本地服务会执行固定的 Compose 操作。'}
               </p>
+              {actionResult?.execution?.stderr && (
+                <code className="command-preview">{actionResult.execution.stderr}</code>
+              )}
+              {actionResult?.execution?.stdout && (
+                <code className="command-preview">{actionResult.execution.stdout}</code>
+              )}
             </div>
           </div>
         </div>

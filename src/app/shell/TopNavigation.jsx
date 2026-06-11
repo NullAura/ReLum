@@ -37,6 +37,7 @@ export function TopNavigation({ activeView, onViewChange }) {
           return (
             <button
               type="button"
+              aria-label={item.label}
               className={`nav-item ${activeView === item.id ? 'active' : ''}`}
               key={item.id}
               onClick={() => onViewChange(item.id)}

@@ -117,6 +117,7 @@ a {
 }
 
 .top-nav {
+  contain: paint;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -316,6 +317,7 @@ a {
   border-radius: var(--radius);
   background: rgba(18, 29, 32, 0.76);
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
+  min-width: 0;
 }
 
 .panel-pad {
@@ -750,6 +752,7 @@ a {
   border: 1px solid rgba(132, 159, 160, 0.16);
   border-radius: var(--radius);
   background: rgba(18, 29, 32, 0.62);
+  min-width: 0;
   padding: 14px;
 }
 
@@ -925,6 +928,7 @@ a {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: rgba(14, 27, 34, 0.82);
+  min-width: 0;
   padding: 14px;
 }
 
@@ -944,6 +948,11 @@ a {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   margin-top: 12px;
+}
+
+.two-column-section > *,
+.command-grid > * {
+  min-width: 0;
 }
 
 .action-toolbar {
@@ -971,7 +980,8 @@ a {
   font-size: 12px;
   line-height: 1.55;
   padding: 12px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .review-summary,
@@ -1024,6 +1034,7 @@ a {
 
 .manifest-preview {
   overflow: auto;
+  max-width: 100%;
   max-height: 420px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -1142,8 +1153,19 @@ a {
 
   .top-nav {
     grid-column: 1 / -1;
+    justify-content: space-between;
     order: 3;
+    overflow: visible;
     margin: 2px -2px 0;
+  }
+
+  .top-nav .nav-item {
+    width: 44px;
+    padding: 0;
+  }
+
+  .top-nav .nav-item span {
+    display: none;
   }
 
   .workspace,

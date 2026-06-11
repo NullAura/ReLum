@@ -24,6 +24,7 @@ const auditTypeLabels = {
   FLAG_SUBMITTED: 'Flag 提交',
   LAB_STARTED: '靶场启动',
   LAB_ACTION_PLANNED: '靶场计划',
+  LAB_ACTION_EXECUTED: '靶场执行',
   LAB_ACTION_BLOCKED: '安全阻断',
   REPORT_SAVED: '复盘保存',
   AI_PROVIDER_CHECK: 'AI 检查',

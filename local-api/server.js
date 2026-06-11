@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { appendAuditEvent, getAuditStorageInfo, listAuditEvents } from './services/auditService.js';
 import { getAiRegistryReport, planAiProviderCheck } from './services/aiService.js';
-import { listLabs, getLabRuntimeSnapshot, planLabAction } from './services/labService.js';
+import { listLabs, getLabRuntimeSnapshot, runLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
 import { getContentPackReport, getContentRegistryReport } from './services/contentRegistryService.js';
 import { loadProgressRecord, resetProgressRecord, saveProgressRecord } from './services/progressService.js';
@@ -148,17 +148,21 @@ async function handleRequest(request, response) {
 
   const actionMatch = url.pathname.match(/^\/api\/labs\/([^/]+)\/actions\/([^/]+)$/);
   if (request.method === 'POST' && actionMatch) {
-    await readBody(request);
-    const result = planLabAction(actionMatch[1], actionMatch[2]);
+    const body = await readBody(request);
+    const result = runLabAction(actionMatch[1], actionMatch[2], {
+      execute: body.execute === true || body.dryRun === false,
+    });
     await appendAuditEvent({
-      type: result.blocked ? 'LAB_ACTION_BLOCKED' : 'LAB_ACTION_PLANNED',
-      severity: result.blocked ? 'warning' : 'info',
-      message: `${result.blocked ? '阻止' : '生成'}靶场操作计划：${result.action}`,
+      type: result.blocked ? 'LAB_ACTION_BLOCKED' : result.executed ? 'LAB_ACTION_EXECUTED' : 'LAB_ACTION_PLANNED',
+      severity: result.blocked || result.succeeded === false ? 'warning' : 'info',
+      message: `${result.executed ? '执行' : result.blocked ? '阻止' : '生成'}靶场操作：${result.action}`,
       target: result.labId,
       metadata: {
         action: result.action,
         dryRun: result.dryRun,
+        executed: result.executed,
         blocked: result.blocked,
+        succeeded: result.succeeded,
       },
     });
     sendJson(response, 200, result);

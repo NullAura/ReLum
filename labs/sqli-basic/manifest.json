@@ -4,6 +4,20 @@
   "title": "SQL 注入基础靶场",
   "runtime": "compose",
   "composeFile": "labs/sqli-basic/compose.yml",
+  "services": [
+    {
+      "name": "web",
+      "image": "python:3.12-alpine",
+      "ports": [{ "container": 80, "host": "auto", "bind": "127.0.0.1" }]
+    }
+  ],
+  "healthChecks": [
+    { "id": "web-http", "type": "http", "service": "web", "path": "/login", "expectedStatus": 200 }
+  ],
+  "reset": {
+    "strategy": "compose-down-volumes",
+    "destroys": ["sqli-data"]
+  },
   "install": {
     "mode": "local-compose",
     "bindAddress": "127.0.0.1",
@@ -15,10 +29,15 @@
     "challenges": ["challenge-sqli-character-login"]
   },
   "safety": {
+    "network": "local-bridge",
     "allowOutbound": false,
     "privileged": false,
     "hostNetwork": false,
     "dockerSocketMount": false,
+    "hostVolumes": [
+      { "source": "./labs/sqli-basic/app", "target": "/app", "readOnly": true },
+      { "source": "./labs/sqli-basic/seed", "target": "/seed", "readOnly": true }
+    ],
     "resourceLimits": {
       "cpu": "1",
       "memory": "512m"

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { appendAuditEvent, listAuditEvents } from './services/auditService.js';
 import { getAiRegistryReport, planAiProviderCheck, redactAiContext } from './services/aiService.js';
-import { getLabRuntimeSnapshot, listLabs, planLabAction } from './services/labService.js';
+import { getLabRuntimeSnapshot, listLabs, planLabAction, runLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
 import { getContentRegistryReport } from './services/contentRegistryService.js';
 import { loadProgressRecord, saveProgressRecord } from './services/progressService.js';
@@ -24,6 +24,10 @@ const actionPlan = planLabAction('lab-web-sqli-basic', 'start');
 assert.equal(actionPlan.executed, false);
 assert.equal(actionPlan.dryRun, true);
 assert.equal(actionPlan.blocked, false);
+
+const dryRunAction = runLabAction('lab-web-sqli-basic', 'start', { execute: false });
+assert.equal(dryRunAction.executed, false);
+assert.equal(dryRunAction.plan.display.includes('docker compose'), true);
 
 const invalidFlag = verifyChallengeSubmission('challenge-sqli-character-login', 'abc');
 assert.equal(invalidFlag.correct, false);
@@ -120,9 +124,11 @@ try {
   }, tempDir);
 
   const auditEvents = await listAuditEvents({ limit: 10 }, tempDir);
+  const flagAudit = auditEvents.find((event) => event.type === 'FLAG_SUBMITTED');
+  const labAudit = auditEvents.find((event) => event.type === 'LAB_ACTION_PLANNED');
   assert.equal(auditEvents.length, 2);
-  assert.equal(auditEvents[0].type, 'FLAG_SUBMITTED');
-  assert.equal(auditEvents[1].target, 'lab-web-sqli-basic');
+  assert.equal(flagAudit.target, 'challenge-sqli-character-login');
+  assert.equal(labAudit.target, 'lab-web-sqli-basic');
 } finally {
   await rm(tempDir, { recursive: true, force: true });
 }

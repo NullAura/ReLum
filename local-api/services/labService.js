@@ -36,6 +36,10 @@ function detectCommand(command, args) {
   };
 }
 
+function truncateOutput(value) {
+  return String(value || '').slice(0, 6000);
+}
+
 function parseComposePsOutput(output) {
   const trimmed = output.trim();
   if (!trimmed) return [];
@@ -183,5 +187,51 @@ export function planLabAction(labId, action) {
     safetyReport: snapshot.safetyReport,
     docker: snapshot.docker,
     compose: snapshot.compose,
+  };
+}
+
+export function runLabAction(labId, action, options = {}) {
+  const planned = planLabAction(labId, action);
+
+  if (!options.execute) {
+    return planned;
+  }
+
+  if (planned.blocked) {
+    return planned;
+  }
+
+  if (!planned.docker.available || !planned.compose.available) {
+    return {
+      ...planned,
+      reason: 'Docker 或 Compose 不可用，未执行本次操作。',
+      execution: {
+        status: null,
+        stdout: '',
+        stderr: planned.docker.available ? planned.compose.detail : planned.docker.detail,
+      },
+    };
+  }
+
+  const result = spawnSync(planned.plan.executable, planned.plan.args, {
+    cwd: projectRoot,
+    encoding: 'utf8',
+    timeout: action === 'start' ? 180000 : 60000,
+  });
+
+  const succeeded = !result.error && result.status === 0;
+
+  return {
+    ...planned,
+    executed: true,
+    dryRun: false,
+    succeeded,
+    reason: succeeded ? '本地服务已执行该 Compose 操作。' : 'Compose 操作执行失败，请查看输出。',
+    execution: {
+      status: result.status,
+      signal: result.signal,
+      stdout: truncateOutput(result.stdout),
+      stderr: truncateOutput(result.stderr || result.error?.message),
+    },
   };
 }

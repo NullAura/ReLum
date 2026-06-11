@@ -26,11 +26,11 @@ export async function fetchLabRuntimeSnapshot(labId = labManifest.id) {
   return response.json();
 }
 
-export async function requestLabAction(labId, action) {
+export async function requestLabAction(labId, action, options = {}) {
   const response = await fetch(`${getApiBase()}/api/labs/${labId}/actions/${action}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ dryRun: true }),
+    body: JSON.stringify({ execute: options.execute !== false }),
   });
 
   if (!response.ok) {
