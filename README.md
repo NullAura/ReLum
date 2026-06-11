@@ -2,7 +2,7 @@
 
 ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明书》和《下一代学习型靶场架构设计说明书》重新设计的前端原型项目。
 
-本项目不依赖原 ReLum 代码结构，目标是从零实现一套本地优先、路径驱动、边学边动手的网络安全学习型靶场体验。当前实现已经加入本地 API 雏形，用于承载 Lab 运行时、Compose 命令计划、安全审查和 Challenge 校验。
+本项目不依赖原 ReLum 代码结构，目标是从零实现一套本地优先、路径驱动、边学边动手的网络安全学习型靶场体验。当前实现已经加入本地 API 雏形，用于承载 Lab 运行时、Compose 命令计划、安全审查、Challenge 校验和 Progress JSON 存储。
 
 ## 当前实现范围
 
@@ -11,7 +11,7 @@ ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明�
 - Challenge Flag 输入和本地状态反馈
 - Hint 分级解锁交互
 - Docker Compose 靶场运行时状态面板
-- Local API：Lab runtime、Compose dry-run、Challenge verifier
+- Local API：Lab runtime、Compose dry-run、Challenge verifier、Progress JSON store
 - Labs 管理页面、Manifest 安全审查和操作计划
 - `labs/sqli-basic` 本地靶场模块目录契约
 - Blue Team Cases 列表
@@ -53,6 +53,8 @@ npm run api
 - Local API：`http://127.0.0.1:4174`
 
 Labs 页面会优先连接 Local API。API 不可用时，页面回退到静态运行时模型；API 可用时，启动、停止、重置按钮会请求 Local API 并返回 dry-run 命令计划，不在前端直接执行 Docker 命令。
+
+学习进度会优先保存到 `data/progress.json`，Local API 不可用时保留浏览器 `localStorage` 回退。
 
 ## 验证
 

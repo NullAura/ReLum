@@ -12,6 +12,8 @@ dist
 dist-ssr
 tmp
 *.local
+data/*
+!data/.gitkeep
 
 # Editor directories and files
 .vscode/*

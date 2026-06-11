@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { listLabs, getLabRuntimeSnapshot, planLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
+import { loadProgressRecord, resetProgressRecord, saveProgressRecord } from './services/progressService.js';
 
 const port = Number(process.env.RELUM_LOCAL_API_PORT || 4174);
 
@@ -8,7 +9,7 @@ function sendJson(response, statusCode, body) {
   response.writeHead(statusCode, {
     'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
     'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,OPTIONS',
     'Content-Type': 'application/json; charset=utf-8',
   });
   response.end(JSON.stringify(body));
@@ -45,6 +46,22 @@ async function handleRequest(request, response) {
 
   if (request.method === 'GET' && url.pathname === '/api/labs') {
     sendJson(response, 200, { labs: listLabs() });
+    return;
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/progress') {
+    sendJson(response, 200, await loadProgressRecord());
+    return;
+  }
+
+  if (request.method === 'PUT' && url.pathname === '/api/progress') {
+    const body = await readBody(request);
+    sendJson(response, 200, await saveProgressRecord(body.progress || body));
+    return;
+  }
+
+  if (request.method === 'POST' && url.pathname === '/api/progress/reset') {
+    sendJson(response, 200, await resetProgressRecord());
     return;
   }
 
