@@ -528,7 +528,7 @@ a {
   line-height: 1.6;
 }
 
-.task-detail code {
+.task-detail > code {
   display: block;
   margin-top: 12px;
   border: 1px solid var(--line);
@@ -537,6 +537,94 @@ a {
   color: var(--lime);
   font-family: var(--mono);
   padding: 12px;
+}
+
+.task-guide {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.guide-nav {
+  position: sticky;
+  top: 78px;
+  align-self: start;
+  display: grid;
+  gap: 6px;
+}
+
+.guide-nav a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: rgba(7, 16, 20, 0.62);
+  color: var(--muted);
+  padding: 0 9px;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.guide-nav a:hover {
+  border-color: rgba(40, 184, 255, 0.42);
+  color: var(--cyan-2);
+}
+
+.guide-content {
+  display: grid;
+  gap: 10px;
+}
+
+.guide-section,
+.guide-evidence {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: rgba(7, 16, 20, 0.62);
+  padding: 12px;
+}
+
+.guide-section h4,
+.guide-evidence strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.guide-section p,
+.guide-evidence p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.guide-section p + p {
+  margin-top: 6px;
+}
+
+.inline-sample {
+  display: block;
+  overflow-x: auto;
+  margin-top: 10px;
+  border: 1px solid rgba(138, 223, 61, 0.24);
+  border-radius: var(--radius-sm);
+  background: rgba(9, 25, 18, 0.78);
+  color: var(--lime);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 10px;
+}
+
+.guide-evidence {
+  display: grid;
+  gap: 10px;
 }
 
 .stack {
@@ -997,8 +1085,14 @@ a {
   .two-column-section,
   .command-grid,
   .provider-grid,
+  .task-guide,
   .content-pack-stats {
     grid-template-columns: 1fr;
+  }
+
+  .guide-nav {
+    position: static;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .topbar {

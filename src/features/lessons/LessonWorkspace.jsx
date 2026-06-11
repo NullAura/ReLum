@@ -1,7 +1,8 @@
-import { Clock3, Code2, FileCheck2, Lightbulb, NotebookTabs, Target } from 'lucide-react';
+import { Clock3, FileCheck2, Lightbulb, NotebookTabs, Target } from 'lucide-react';
 import { useMemo } from 'react';
 import { lesson } from '../../content/built-in/catalog';
 import { Badge, StatusIcon } from '../../shared/components/Status';
+import { TaskGuide } from './TaskGuide';
 
 export function LessonWorkspace({ progress, dispatchProgress }) {
   const activeTaskId = progress.selectedTaskId;
@@ -25,9 +26,10 @@ export function LessonWorkspace({ progress, dispatchProgress }) {
 
       <div className="lesson-hero">
         <Badge tone="cyan">{lesson.step}</Badge>
-        <h1>{lesson.title}</h1>
+        <h1>{lesson.titleZh}</h1>
         <p>{lesson.summary}</p>
         <div className="lesson-meta">
+          <Badge>{lesson.title}</Badge>
           <Badge><Clock3 size={13} /> 预计 {lesson.estimatedMinutes} 分钟</Badge>
           <Badge tone="amber"><Lightbulb size={13} /> {lesson.difficulty}</Badge>
           {lesson.tags.map((tag) => (
@@ -63,17 +65,7 @@ export function LessonWorkspace({ progress, dispatchProgress }) {
           {activeTask.title}
         </h3>
         <p>{activeTask.detail}</p>
-        <ul>
-          {activeTask.evidence.map((item) => (
-            <li key={item}>需要采集证据：{item}</li>
-          ))}
-        </ul>
-        {activeTask.sample && (
-          <code>
-            <Code2 size={14} aria-hidden="true" />
-            {activeTask.sample}
-          </code>
-        )}
+        <TaskGuide task={activeTask} />
         {progress.taskStatus[activeTask.id] !== 'done' && (
           <button
             type="button"

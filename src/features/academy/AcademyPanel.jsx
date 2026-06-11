@@ -12,14 +12,14 @@ export function AcademyPanel() {
           <Map size={18} aria-hidden="true" />
           学习路线
         </h2>
-        <span className="caption">{activePath.completedModules} / {activePath.moduleCount} modules</span>
+        <span className="caption">{activePath.completedModules} / {activePath.moduleCount} 模块</span>
       </div>
 
       <div className="path-card">
         <div className="path-title-row">
           <div>
-            <h2>{activePath.title}</h2>
-            <span className="caption">{activePath.titleZh}</span>
+            <h2>{activePath.titleZh}</h2>
+            <span className="caption">{activePath.title}</span>
           </div>
           <ShieldCheck size={24} color="var(--cyan)" aria-hidden="true" />
         </div>
@@ -31,8 +31,8 @@ export function AcademyPanel() {
         <div className="meter" aria-hidden="true"><span style={{ width: `${activePath.progress}%` }} /></div>
 
         <div className="lesson-meta">
-          <Badge tone="cyan"><BookOpen size={13} /> {activePath.lessonCount} Lessons</Badge>
-          <Badge tone="lime"><GraduationCap size={13} /> {activePath.challengeCount} Challenges</Badge>
+          <Badge tone="cyan"><BookOpen size={13} /> {activePath.lessonCount} 章节</Badge>
+          <Badge tone="lime"><GraduationCap size={13} /> {activePath.challengeCount} 挑战</Badge>
         </div>
 
         <div className="module-list">
