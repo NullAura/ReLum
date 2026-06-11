@@ -152,9 +152,16 @@ export const labManifest = {
   title: 'SQL 注入基础靶场',
   description: '本地 Docker Compose 多服务靶场，覆盖 Web、数据库、邮件和缓存服务。',
   runtime: 'compose',
+  composeFile: 'labs/sqli-basic/compose.yml',
   status: 'healthy',
   uptime: '00:12:47',
   project: 'relum-next',
+  install: {
+    mode: 'local-compose',
+    bindAddress: '127.0.0.1',
+    dataDir: 'data/labs/sqli-basic',
+    offlineReady: false,
+  },
   source: { type: 'built-in', url: 'local' },
   license: { name: 'MIT', url: 'local' },
   services: [
@@ -165,9 +172,9 @@ export const labManifest = {
     { name: 'mailhog', image: 'mailhog/mailhog', status: 'healthy', port: 8025, health: 'HTTP 200 /' },
   ],
   ports: [
-    { service: 'web', container: 80, host: 'auto' },
+    { service: 'web', container: 80, host: 'auto', bind: '127.0.0.1' },
     { service: 'db', container: 3306, host: 'internal' },
-    { service: 'phpmyadmin', container: 80, host: 'auto' },
+    { service: 'phpmyadmin', container: 80, host: 'auto', bind: '127.0.0.1' },
   ],
   healthChecks: [
     { id: 'web-http', type: 'http', service: 'web', path: '/login', expectedStatus: 200 },

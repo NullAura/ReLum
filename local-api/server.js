@@ -1,0 +1,92 @@
+import { createServer } from 'node:http';
+import { listLabs, getLabRuntimeSnapshot, planLabAction } from './services/labService.js';
+import { verifyChallengeSubmission } from './services/challengeService.js';
+
+const port = Number(process.env.RELUM_LOCAL_API_PORT || 4174);
+
+function sendJson(response, statusCode, body) {
+  response.writeHead(statusCode, {
+    'Access-Control-Allow-Origin': 'http://127.0.0.1:5173',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Content-Type': 'application/json; charset=utf-8',
+  });
+  response.end(JSON.stringify(body));
+}
+
+async function readBody(request) {
+  const chunks = [];
+
+  for await (const chunk of request) {
+    chunks.push(chunk);
+  }
+
+  if (!chunks.length) return {};
+
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+async function handleRequest(request, response) {
+  const url = new URL(request.url, `http://${request.headers.host}`);
+
+  if (request.method === 'OPTIONS') {
+    sendJson(response, 204, {});
+    return;
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/health') {
+    sendJson(response, 200, {
+      status: 'ok',
+      service: 'relum-local-api',
+      version: '0.1.0',
+    });
+    return;
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/labs') {
+    sendJson(response, 200, { labs: listLabs() });
+    return;
+  }
+
+  const runtimeMatch = url.pathname.match(/^\/api\/labs\/([^/]+)\/runtime$/);
+  if (request.method === 'GET' && runtimeMatch) {
+    sendJson(response, 200, getLabRuntimeSnapshot(runtimeMatch[1]));
+    return;
+  }
+
+  const actionMatch = url.pathname.match(/^\/api\/labs\/([^/]+)\/actions\/([^/]+)$/);
+  if (request.method === 'POST' && actionMatch) {
+    await readBody(request);
+    sendJson(response, 200, planLabAction(actionMatch[1], actionMatch[2]));
+    return;
+  }
+
+  const challengeMatch = url.pathname.match(/^\/api\/challenges\/([^/]+)\/verify$/);
+  if (request.method === 'POST' && challengeMatch) {
+    const body = await readBody(request);
+    sendJson(response, 200, verifyChallengeSubmission(challengeMatch[1], body.flag || ''));
+    return;
+  }
+
+  sendJson(response, 404, {
+    error: {
+      code: 'NOT_FOUND',
+      message: `No route for ${request.method} ${url.pathname}`,
+    },
+  });
+}
+
+const server = createServer((request, response) => {
+  handleRequest(request, response).catch((error) => {
+    sendJson(response, error.statusCode || 500, {
+      error: {
+        code: error.statusCode ? 'REQUEST_FAILED' : 'INTERNAL_ERROR',
+        message: error.message,
+      },
+    });
+  });
+});
+
+server.listen(port, '127.0.0.1', () => {
+  console.log(`ReLum local API listening on http://127.0.0.1:${port}`);
+});

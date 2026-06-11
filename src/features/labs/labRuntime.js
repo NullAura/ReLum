@@ -1,3 +1,5 @@
+export const LAB_ACTIONS = ['start', 'stop', 'reset', 'logs'];
+
 export function analyzeLabManifest(manifest) {
   const findings = [];
 
@@ -56,7 +58,7 @@ export function analyzeLabManifest(manifest) {
   }
 
   return {
-    status: findings.some((finding) => finding.severity === 'critical') ? 'blocked' : 'valid',
+    status: findings.some((finding) => finding.severity === 'critical' || finding.severity === 'high') ? 'blocked' : 'valid',
     findings,
     serviceCount: manifest.services.length,
     exposedPortCount: manifest.ports.filter((port) => port.host !== 'internal').length,
@@ -68,4 +70,68 @@ export function getSeverityTone(severity) {
   if (severity === 'critical' || severity === 'high') return 'amber';
   if (severity === 'medium') return 'cyan';
   return 'lime';
+}
+
+export function getComposeCommandPlan(manifest, action) {
+  const actionArgs = {
+    start: ['up', '-d'],
+    stop: ['stop'],
+    reset: ['down', '--volumes', '--remove-orphans'],
+    logs: ['logs', '--tail', '80'],
+  }[action];
+
+  if (!actionArgs) {
+    throw new Error(`Unsupported lab action: ${action}`);
+  }
+
+  const args = ['compose', '-p', manifest.project, '-f', manifest.composeFile, ...actionArgs];
+
+  return {
+    action,
+    executable: 'docker',
+    args,
+    display: ['docker', ...args].join(' '),
+    composeFile: manifest.composeFile,
+    cwd: '.',
+  };
+}
+
+export function createLabCommandPlans(manifest) {
+  return Object.fromEntries(
+    LAB_ACTIONS.map((action) => [action, getComposeCommandPlan(manifest, action)]),
+  );
+}
+
+export function createLabRuntimeSnapshot(manifest, options = {}) {
+  const safetyReport = analyzeLabManifest(manifest);
+  const docker = options.docker || { available: false, detail: 'Local API 未连接' };
+  const compose = options.compose || { available: false, detail: 'Local API 未连接' };
+  const serviceStatuses = options.serviceStatuses || {};
+  const status = options.status || (docker.available && compose.available ? manifest.status : 'not-ready');
+
+  return {
+    id: manifest.id,
+    title: manifest.title,
+    runtime: manifest.runtime,
+    status,
+    uptime: status === 'healthy' ? manifest.uptime : '00:00:00',
+    connection: options.connection || 'static-fallback',
+    generatedAt: options.generatedAt || new Date().toISOString(),
+    docker,
+    compose,
+    composeProject: options.composeProject || { services: [], detail: '未读取 Compose project 状态' },
+    install: manifest.install,
+    services: manifest.services.map((service) => ({
+      ...service,
+      status: serviceStatuses[service.name]?.status || (status === 'healthy' ? service.status : 'unknown'),
+      bind: manifest.ports.find((port) => port.service === service.name)?.bind,
+    })),
+    healthChecks: manifest.healthChecks.map((check) => ({
+      ...check,
+      status: status === 'healthy' ? 'passing' : 'pending',
+    })),
+    reset: manifest.reset,
+    safetyReport,
+    commandPlans: createLabCommandPlans(manifest),
+  };
 }

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "lab-web-sqli-basic",
+  "title": "SQL 注入基础靶场",
+  "runtime": "compose",
+  "composeFile": "labs/sqli-basic/compose.yml",
+  "install": {
+    "mode": "local-compose",
+    "bindAddress": "127.0.0.1",
+    "dataDir": "data/labs/sqli-basic",
+    "offlineReady": false
+  },
+  "bindings": {
+    "lessons": ["lesson-sqli-character"],
+    "challenges": ["challenge-sqli-character-login"]
+  },
+  "safety": {
+    "allowOutbound": false,
+    "privileged": false,
+    "hostNetwork": false,
+    "dockerSocketMount": false,
+    "resourceLimits": {
+      "cpu": "1",
+      "memory": "512m"
+    }
+  }
+}

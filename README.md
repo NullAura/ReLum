@@ -2,7 +2,7 @@
 
 ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明书》和《下一代学习型靶场架构设计说明书》重新设计的前端原型项目。
 
-本项目不依赖原 ReLum 代码结构，目标是从零实现一套本地优先、路径驱动、边学边动手的网络安全学习型靶场体验。
+本项目不依赖原 ReLum 代码结构，目标是从零实现一套本地优先、路径驱动、边学边动手的网络安全学习型靶场体验。当前实现已经加入本地 API 雏形，用于承载 Lab 运行时、Compose 命令计划、安全审查和 Challenge 校验。
 
 ## 当前实现范围
 
@@ -11,9 +11,12 @@ ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明�
 - Challenge Flag 输入和本地状态反馈
 - Hint 分级解锁交互
 - Docker Compose 靶场运行时状态面板
-- Labs 管理页面和 Compose 导入入口
+- Local API：Lab runtime、Compose dry-run、Challenge verifier
+- Labs 管理页面、Manifest 安全审查和操作计划
+- `labs/sqli-basic` 本地靶场模块目录契约
 - Blue Team Cases 列表
-- Content Packs / Settings 占位入口
+- Content Packs 校验入口
+- Settings 运行时、AI、安全策略和审计日志
 - 深色、高密度、操作型产品视觉系统
 
 ## 设计参考
@@ -38,13 +41,26 @@ npm install
 npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
+本地 Lab API 单独启动：
+
+```bash
+npm run api
+```
+
+默认地址：
+
+- 前端：`http://127.0.0.1:5173`
+- Local API：`http://127.0.0.1:4174`
+
+Labs 页面会优先连接 Local API。API 不可用时，页面回退到静态运行时模型；API 可用时，启动、停止、重置按钮会请求 Local API 并返回 dry-run 命令计划，不在前端直接执行 Docker 命令。
+
 ## 验证
 
 ```bash
 npm run verify
 ```
 
-该命令执行 ESLint 和生产构建。
+该命令执行 ESLint、生产构建和 Local API smoke test。
 
 ## 目录结构
 
@@ -60,6 +76,11 @@ src/
 │   ├── challenges/
 │   ├── labs/
 │   └── lessons/
+├── local-api/
+│   ├── server.js
+│   └── services/
+├── labs/
+│   └── sqli-basic/
 └── shared/
     └── components/
 ```

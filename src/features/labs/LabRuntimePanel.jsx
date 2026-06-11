@@ -1,7 +1,28 @@
 import { Container, ExternalLink, ScrollText, Settings, TerminalSquare } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { lab } from '../../content/built-in/catalog';
+import { Badge } from '../../shared/components/Status';
+import { createStaticLabSnapshot, fetchLabRuntimeSnapshot } from './labRuntimeClient';
 
 export function LabRuntimePanel({ onOpenTerminal }) {
+  const [snapshot, setSnapshot] = useState(() => createStaticLabSnapshot(lab));
+
+  useEffect(() => {
+    let active = true;
+
+    fetchLabRuntimeSnapshot(lab.id)
+      .then((nextSnapshot) => {
+        if (active) setSnapshot(nextSnapshot);
+      })
+      .catch(() => {
+        if (active) setSnapshot(createStaticLabSnapshot(lab));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div className="mini-panel">
       <div className="panel-header">
@@ -9,17 +30,16 @@ export function LabRuntimePanel({ onOpenTerminal }) {
           <Container size={17} color="var(--lime)" aria-hidden="true" />
           靶场运行时
         </h3>
-        <button type="button" className="ghost-btn">
-          <Settings size={13} />
-          管理环境
-        </button>
+        <Badge tone={snapshot.connection === 'local-api' ? 'lime' : 'amber'}>
+          {snapshot.connection === 'local-api' ? 'API' : 'Static'}
+        </Badge>
       </div>
 
       <div className="runtime-pill" style={{ marginBottom: 12 }}>
         <span className="status-dot" aria-hidden="true" />
         <div>
-          <strong>{lab.runtime}</strong>
-          <span className="healthy">healthy · {lab.uptime}</span>
+          <strong>{snapshot.runtime}</strong>
+          <span className={snapshot.status === 'healthy' ? 'healthy' : ''}>{snapshot.status} · {snapshot.uptime}</span>
         </div>
       </div>
 
@@ -32,20 +52,30 @@ export function LabRuntimePanel({ onOpenTerminal }) {
           </tr>
         </thead>
         <tbody>
-          {lab.services.map((service) => (
+          {snapshot.services.map((service) => (
             <tr key={service.name}>
               <td>{service.name}</td>
               <td><span className="status-dot" /> {service.status}</td>
-              <td>{service.port}</td>
+              <td>{service.bind ? `${service.bind}:${service.port}` : service.port}</td>
             </tr>
           ))}
         </tbody>
       </table>
 
+      <div className="health-list">
+        {snapshot.healthChecks.map((check) => (
+          <div className="health-row" key={check.id}>
+            <span>{check.id}</span>
+            <Badge tone={check.status === 'passing' ? 'lime' : 'cyan'}>{check.status}</Badge>
+          </div>
+        ))}
+      </div>
+
       <div className="lesson-meta">
         <button type="button" className="ghost-btn"><ScrollText size={14} /> 查看日志</button>
         <button type="button" className="ghost-btn" onClick={onOpenTerminal}><TerminalSquare size={14} /> 打开终端</button>
         <button type="button" className="ghost-btn"><ExternalLink size={14} /> 打开 Web</button>
+        <button type="button" className="ghost-btn"><Settings size={14} /> 管理</button>
       </div>
     </div>
   );
