@@ -146,21 +146,47 @@ export const lesson = {
   ],
 };
 
-export const lab = {
+export const labManifest = {
+  schemaVersion: '1.0.0',
   id: 'lab-web-sqli-basic',
   title: 'SQL 注入基础靶场',
-  runtime: 'Docker Compose',
+  description: '本地 Docker Compose 多服务靶场，覆盖 Web、数据库、邮件和缓存服务。',
+  runtime: 'compose',
   status: 'healthy',
   uptime: '00:12:47',
   project: 'relum-next',
+  source: { type: 'built-in', url: 'local' },
+  license: { name: 'MIT', url: 'local' },
   services: [
-    { name: 'web', status: 'healthy', port: 8080 },
-    { name: 'db', status: 'healthy', port: 3306 },
-    { name: 'phpmyadmin', status: 'healthy', port: 8081 },
-    { name: 'redis', status: 'healthy', port: 6379 },
-    { name: 'mailhog', status: 'healthy', port: 8025 },
+    { name: 'web', image: 'relum/sqli-basic:latest', status: 'healthy', port: 8080, health: 'HTTP 200 /login' },
+    { name: 'db', image: 'mysql:8', status: 'healthy', port: 3306, health: 'mysqladmin ping' },
+    { name: 'phpmyadmin', image: 'phpmyadmin:latest', status: 'healthy', port: 8081, health: 'HTTP 200 /' },
+    { name: 'redis', image: 'redis:7-alpine', status: 'healthy', port: 6379, health: 'redis-cli ping' },
+    { name: 'mailhog', image: 'mailhog/mailhog', status: 'healthy', port: 8025, health: 'HTTP 200 /' },
   ],
+  ports: [
+    { service: 'web', container: 80, host: 'auto' },
+    { service: 'db', container: 3306, host: 'internal' },
+    { service: 'phpmyadmin', container: 80, host: 'auto' },
+  ],
+  healthChecks: [
+    { id: 'web-http', type: 'http', service: 'web', path: '/login', expectedStatus: 200 },
+    { id: 'db-ping', type: 'command', service: 'db', command: 'mysqladmin ping' },
+  ],
+  reset: { strategy: 'compose-down-volumes', destroys: ['mysql-data', 'redis-cache'] },
+  safety: {
+    network: 'isolated',
+    allowOutbound: false,
+    privileged: false,
+    hostNetwork: false,
+    dockerSocketMount: false,
+    hostVolumes: [{ source: './labs/sqli-basic', target: '/app', readOnly: true }],
+    resourceLimits: { cpu: '1', memory: '512m' },
+  },
+  bindings: ['lesson-sqli-character', 'challenge-sqli-character-login'],
 };
+
+export const lab = labManifest;
 
 export const challenges = [
   {
@@ -174,6 +200,12 @@ export const challenges = [
     hintsUnlocked: 1,
     hintsTotal: 3,
     target: '获取管理员账户中的 Flag',
+    flagRule: { type: 'static-demo', value: 'RL{demo_flag}' },
+    hints: [
+      { id: 'hint-1', level: 1, cost: 0, text: '观察响应长度和登录状态。' },
+      { id: 'hint-2', level: 2, cost: 5, text: '确认输入是否处在单引号字符串上下文中。' },
+      { id: 'hint-3', level: 3, cost: 10, text: "使用恒真和恒假条件对比，例如 ' OR '1'='1' --。" },
+    ],
   },
   {
     id: 'challenge-linux-find',
@@ -217,3 +249,30 @@ export const cases = [
     tasks: ['识别异常 API', '确认访问主体', '列出影响资源', '写处置建议'],
   },
 ];
+
+export const contentPack = {
+  packId: 'relum-next-built-in',
+  name: 'ReLum Next Built-in Academy Pack',
+  version: '0.1.0',
+  author: 'ReLum Next',
+  license: 'MIT',
+  description: '内置 Web、CTF、蓝队和 Lab 设计样例，满足主线学习与本地靶场 MVP。',
+  supportedRuntime: ['browser', 'docker', 'compose'],
+  requiredCapabilities: ['content-registry', 'progress-store', 'challenge-verifier', 'lab-runtime'],
+  paths: paths.map((path) => path.id),
+  modules: modules.map((module) => module.id),
+  lessons: [lesson.id],
+  challenges: challenges.map((challenge) => challenge.id),
+  labs: [labManifest.id],
+  cases: cases.map((item) => item.id),
+  externalReferences: [
+    { title: 'OWASP WebGoat', purpose: '交互式教学结构参考' },
+    { title: 'Vulhub', purpose: 'Compose 复现环境结构参考' },
+    { title: 'CTFd', purpose: 'Challenge、Flag、Hint、计分参考' },
+  ],
+  safetyNotes: [
+    '所有攻击任务限定在本地授权靶场。',
+    '默认禁止 Docker socket、host network 和 privileged 容器。',
+    '云端 AI 发送上下文前必须脱敏。',
+  ],
+};

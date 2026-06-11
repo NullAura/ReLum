@@ -2,16 +2,30 @@ import { Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { challenges } from '../../content/built-in/catalog';
 import { Badge } from '../../shared/components/Status';
+import { verifyChallengeFlag } from './challengeRuntime';
 
 const activeChallenge = challenges[0];
 
-export function ChallengePanel() {
+export function ChallengePanel({ progress, dispatchProgress }) {
   const [flag, setFlag] = useState('');
-  const [message, setMessage] = useState('尚未提交');
+  const latestSubmission = progress.flagSubmissions.find((item) => item.challengeId === activeChallenge.id);
+  const challengeStatus = progress.challengeStatus[activeChallenge.id] || activeChallenge.status;
 
   function handleSubmit(event) {
     event.preventDefault();
-    setMessage(flag.trim().startsWith('RL{') ? '格式正确，等待后端验证器确认' : 'Flag 格式应为 RL{...}');
+    const result = verifyChallengeFlag(activeChallenge, flag);
+
+    dispatchProgress({
+      type: 'FLAG_SUBMITTED',
+      submission: {
+        challengeId: activeChallenge.id,
+        flagPreview: flag.trim().replace(/\{.*\}/, '{...}'),
+        correct: result.correct,
+        message: result.message,
+        scoreDelta: result.scoreDelta,
+        submittedAt: new Date().toISOString(),
+      },
+    });
   }
 
   return (
@@ -25,6 +39,7 @@ export function ChallengePanel() {
         <Badge tone="amber">{activeChallenge.points} pts</Badge>
         <Badge>{activeChallenge.category}</Badge>
         <Badge tone="cyan">Level {activeChallenge.difficulty}</Badge>
+        <Badge tone={challengeStatus === 'solved' ? 'lime' : ''}>{challengeStatus}</Badge>
       </div>
       <form className="flag-form" onSubmit={handleSubmit}>
         <input
@@ -35,12 +50,14 @@ export function ChallengePanel() {
         />
         <button type="submit" className="primary-btn">提交 Flag</button>
       </form>
-      <p className="caption" style={{ marginTop: 10 }}>提交记录：{message}</p>
+      <p className="caption" style={{ marginTop: 10 }}>
+        提交记录：{latestSubmission ? latestSubmission.message : '尚未提交'}
+      </p>
     </div>
   );
 }
 
-export function ChallengeBoard() {
+export function ChallengeBoard({ progress }) {
   return (
     <section className="view-page">
       <div className="panel panel-pad">
@@ -56,7 +73,9 @@ export function ChallengeBoard() {
               <div className="lesson-meta">
                 <Badge tone="amber">{challenge.points} pts</Badge>
                 <Badge>{challenge.category}</Badge>
-                <Badge tone={challenge.status === 'started' ? 'cyan' : ''}>{challenge.status}</Badge>
+                <Badge tone={progress.challengeStatus[challenge.id] === 'solved' ? 'lime' : challenge.status === 'started' ? 'cyan' : ''}>
+                  {progress.challengeStatus[challenge.id] || challenge.status}
+                </Badge>
               </div>
             </article>
           ))}

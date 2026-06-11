@@ -1,10 +1,10 @@
 import { Clock3, Code2, FileCheck2, Lightbulb, NotebookTabs, Target } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { lesson } from '../../content/built-in/catalog';
 import { Badge, StatusIcon } from '../../shared/components/Status';
 
-export function LessonWorkspace() {
-  const [activeTaskId, setActiveTaskId] = useState('boolean');
+export function LessonWorkspace({ progress, dispatchProgress }) {
+  const activeTaskId = progress.selectedTaskId;
   const activeTask = useMemo(
     () => lesson.tasks.find((task) => task.id === activeTaskId) || lesson.tasks[0],
     [activeTaskId],
@@ -42,16 +42,16 @@ export function LessonWorkspace() {
           {lesson.tasks.map((task, index) => (
             <button
               type="button"
-              className={`task-item ${task.status === 'done' ? 'done' : ''} ${task.id === activeTask.id ? 'active' : ''}`}
+              className={`task-item ${progress.taskStatus[task.id] === 'done' ? 'done' : ''} ${task.id === activeTask.id ? 'active' : ''}`}
               key={task.id}
-              onClick={() => setActiveTaskId(task.id)}
+              onClick={() => dispatchProgress({ type: 'SELECT_TASK', taskId: task.id })}
             >
               <span className="task-index">{index + 1}</span>
               <span className="task-copy">
                 <strong>{task.title}</strong>
                 <span>{task.detail}</span>
               </span>
-              <StatusIcon status={task.id === activeTask.id ? 'active' : task.status} />
+              <StatusIcon status={task.id === activeTask.id ? 'active' : progress.taskStatus[task.id]} />
             </button>
           ))}
         </div>
@@ -73,6 +73,16 @@ export function LessonWorkspace() {
             <Code2 size={14} aria-hidden="true" />
             {activeTask.sample}
           </code>
+        )}
+        {progress.taskStatus[activeTask.id] !== 'done' && (
+          <button
+            type="button"
+            className="primary-btn"
+            style={{ marginTop: 12 }}
+            onClick={() => dispatchProgress({ type: 'COMPLETE_TASK', taskId: activeTask.id })}
+          >
+            标记任务完成
+          </button>
         )}
       </div>
     </section>

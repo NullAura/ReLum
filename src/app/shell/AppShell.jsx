@@ -18,6 +18,9 @@ import { CaseBoard } from '../../features/cases/CaseBoard';
 import { AssistRail } from '../../features/lessons/AssistRail';
 import { LessonWorkspace } from '../../features/lessons/LessonWorkspace';
 import { LabManager } from '../../features/labs/LabManager';
+import { ContentPackPage } from '../../features/content-packs/ContentPackPage';
+import { SettingsPage } from '../../features/settings/SettingsPage';
+import { getProgressSummary } from '../../features/progress/progressStore';
 
 const navItems = [
   { id: 'academy', label: 'Academy', icon: GraduationCap },
@@ -29,7 +32,9 @@ const navItems = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
-export function AppShell({ activeView, onViewChange }) {
+export function AppShell({ activeView, onViewChange, progress, dispatchProgress }) {
+  const summary = getProgressSummary(progress);
+
   return (
     <div className="app-shell">
       <aside className="sidebar" aria-label="主导航">
@@ -95,51 +100,40 @@ export function AppShell({ activeView, onViewChange }) {
           <>
             <div className="workspace">
               <AcademyPanel />
-              <LessonWorkspace />
-              <AssistRail />
+              <LessonWorkspace progress={progress} dispatchProgress={dispatchProgress} />
+              <AssistRail progress={progress} dispatchProgress={dispatchProgress} />
             </div>
-            <ProgressDock />
+            <ProgressDock summary={summary} />
           </>
         )}
         {activeView === 'lessons' && (
           <>
             <div className="workspace" style={{ gridTemplateColumns: 'minmax(0, 1fr) 360px' }}>
-              <LessonWorkspace />
-              <AssistRail />
+              <LessonWorkspace progress={progress} dispatchProgress={dispatchProgress} />
+              <AssistRail progress={progress} dispatchProgress={dispatchProgress} />
             </div>
-            <ProgressDock />
+            <ProgressDock summary={summary} />
           </>
         )}
-        {activeView === 'challenges' && <ChallengeBoard />}
+        {activeView === 'challenges' && <ChallengeBoard progress={progress} />}
         {activeView === 'labs' && <LabManager />}
         {activeView === 'cases' && <CaseBoard />}
-        {activeView === 'content' && <Placeholder title="Content Packs" text="内容包导入、schema 校验、License、安全声明和安装报告将在这里管理。" />}
-        {activeView === 'settings' && <Placeholder title="Settings" text="AI、本地模型、Docker 路径、端口范围、安全策略和审计日志配置。" />}
+        {activeView === 'content' && <ContentPackPage />}
+        {activeView === 'settings' && <SettingsPage progress={progress} />}
       </main>
     </div>
   );
 }
 
-function ProgressDock() {
+function ProgressDock({ summary }) {
   return (
     <section className="progress-dock" aria-label="学习进度">
       <div className="dock-title"><Menu size={22} color="var(--cyan)" /> 进度</div>
       <div className="metric"><BookOpen size={20} /><div><span>学习时长</span><strong>12h 45m</strong></div></div>
-      <div className="metric"><GraduationCap size={20} /><div><span>完成任务</span><strong>18 / 54</strong></div></div>
-      <div className="metric"><Trophy size={20} color="var(--amber)" /><div><span>挑战完成</span><strong>6 / 24</strong></div></div>
-      <div className="metric"><Shield size={20} /><div><span>正确率</span><strong>78%</strong></div></div>
-      <div className="metric"><div className="meter" style={{ width: '100%' }}><span style={{ width: '33%' }} /></div><div><span>路径进度</span><strong>33%</strong></div></div>
-    </section>
-  );
-}
-
-function Placeholder({ title, text }) {
-  return (
-    <section className="view-page">
-      <div className="panel panel-pad">
-        <h2 className="section-title">{title}</h2>
-        <p className="ai-copy">{text}</p>
-      </div>
+      <div className="metric"><GraduationCap size={20} /><div><span>完成任务</span><strong>{summary.completedTasks} / {summary.totalTasks}</strong></div></div>
+      <div className="metric"><Trophy size={20} color="var(--amber)" /><div><span>挑战完成</span><strong>{summary.solvedChallenges} / {summary.totalChallenges}</strong></div></div>
+      <div className="metric"><Shield size={20} /><div><span>正确率</span><strong>{summary.accuracy}%</strong></div></div>
+      <div className="metric"><div className="meter" style={{ width: '100%' }}><span style={{ width: `${summary.pathProgress}%` }} /></div><div><span>路径进度</span><strong>{summary.pathProgress}%</strong></div></div>
     </section>
   );
 }
