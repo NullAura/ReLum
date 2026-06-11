@@ -1,7 +1,7 @@
-import { Clock3, FileCheck2, Lightbulb, NotebookTabs, Target } from 'lucide-react';
+import { CheckCircle2, Clock3, FileCheck2, Lightbulb } from 'lucide-react';
 import { useMemo } from 'react';
 import { lesson } from '../../content/built-in/catalog';
-import { Badge, StatusIcon } from '../../shared/components/Status';
+import { Badge } from '../../shared/components/Status';
 import { TaskGuide } from './TaskGuide';
 import { TaskReportPanel } from './TaskReportPanel';
 
@@ -13,20 +13,9 @@ export function LessonWorkspace({ progress, dispatchProgress }) {
   );
 
   return (
-    <section className="panel panel-pad" aria-label="当前任务">
-      <div className="panel-header">
-        <h2 className="section-title">
-          <Target size={18} aria-hidden="true" />
-          当前任务
-        </h2>
-        <button type="button" className="ghost-btn">
-          <NotebookTabs size={14} />
-          打开教材
-        </button>
-      </div>
-
-      <div className="lesson-hero">
-        <Badge tone="cyan">{lesson.step}</Badge>
+    <article className="lesson-document" id="lesson-main" aria-label="当前章节">
+      <header className="lesson-doc-header">
+        <span className="doc-breadcrumb">Web 安全 / 注入攻击 / {lesson.step}</span>
         <h1>{lesson.titleZh}</h1>
         <p>{lesson.summary}</p>
         <div className="lesson-meta">
@@ -37,48 +26,30 @@ export function LessonWorkspace({ progress, dispatchProgress }) {
             <Badge tone="cyan" key={tag}>{tag}</Badge>
           ))}
         </div>
-      </div>
+      </header>
 
-      <div className="task-detail">
-        <h3>任务清单</h3>
-        <div className="task-list">
-          {lesson.tasks.map((task, index) => (
-            <button
-              type="button"
-              className={`task-item ${progress.taskStatus[task.id] === 'done' ? 'done' : ''} ${task.id === activeTask.id ? 'active' : ''}`}
-              key={task.id}
-              onClick={() => dispatchProgress({ type: 'SELECT_TASK', taskId: task.id })}
-            >
-              <span className="task-index">{index + 1}</span>
-              <span className="task-copy">
-                <strong>{task.title}</strong>
-                <span>{task.detail}</span>
-              </span>
-              <StatusIcon status={task.id === activeTask.id ? 'active' : progress.taskStatus[task.id]} />
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="task-detail">
+      <section className="task-reading">
         <h3>
           <FileCheck2 size={16} aria-hidden="true" />
           {activeTask.title}
         </h3>
         <p>{activeTask.detail}</p>
         <TaskGuide task={activeTask} />
+      </section>
+
+      <section className="task-reading report-reading" aria-label="任务证据与报告">
         <TaskReportPanel lessonId={lesson.id} task={activeTask} />
         {progress.taskStatus[activeTask.id] !== 'done' && (
           <button
             type="button"
             className="primary-btn"
-            style={{ marginTop: 12 }}
             onClick={() => dispatchProgress({ type: 'COMPLETE_TASK', taskId: activeTask.id })}
           >
+            <CheckCircle2 size={15} aria-hidden="true" />
             标记任务完成
           </button>
         )}
-      </div>
-    </section>
+      </section>
+    </article>
   );
 }

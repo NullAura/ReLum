@@ -80,7 +80,7 @@ export function TaskReportPanel({ lessonId, task }) {
   }
 
   return (
-    <div className="task-detail report-panel">
+    <div className="report-panel">
       <div className="panel-header">
         <h3>
           <ClipboardCheck size={16} aria-hidden="true" />

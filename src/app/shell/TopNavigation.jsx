@@ -1,18 +1,15 @@
 import {
-  BookOpen,
   Boxes,
   BriefcaseBusiness,
   FlaskConical,
   GraduationCap,
-  Search,
   Settings,
   Shield,
   Trophy,
 } from 'lucide-react';
 
 const navItems = [
-  { id: 'academy', label: '学习路线', icon: GraduationCap },
-  { id: 'lessons', label: '章节', icon: BookOpen },
+  { id: 'academy', label: '学习', icon: GraduationCap },
   { id: 'challenges', label: '挑战', icon: Trophy },
   { id: 'labs', label: '靶场', icon: FlaskConical },
   { id: 'cases', label: '案例', icon: BriefcaseBusiness },
@@ -48,16 +45,6 @@ export function TopNavigation({ activeView, onViewChange }) {
           );
         })}
       </nav>
-
-      <label className="search site-search">
-        <Search size={16} aria-hidden="true" />
-        <input placeholder="搜索内容 (Ctrl + K)" />
-      </label>
-
-      <div className="header-status" aria-label="靶场状态">
-        <span className="status-dot" aria-hidden="true" />
-        <span>本地运行</span>
-      </div>
     </header>
   );
 }

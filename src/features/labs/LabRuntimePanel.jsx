@@ -4,7 +4,7 @@ import { lab } from '../../content/built-in/catalog';
 import { Badge, ConnectionBadge } from '../../shared/components/Status';
 import { createStaticLabSnapshot, fetchLabRuntimeSnapshot } from './labRuntimeClient';
 
-export function LabRuntimePanel({ onOpenTerminal }) {
+export function LabRuntimePanel({ compact = false, onOpenTerminal }) {
   const [snapshot, setSnapshot] = useState(() => createStaticLabSnapshot(lab));
 
   useEffect(() => {
@@ -41,33 +41,37 @@ export function LabRuntimePanel({ onOpenTerminal }) {
         </div>
       </div>
 
-      <table className="service-table">
-        <thead>
-          <tr>
-            <th>服务</th>
-            <th>状态</th>
-            <th>端口</th>
-          </tr>
-        </thead>
-        <tbody>
-          {snapshot.services.map((service) => (
-            <tr key={service.name}>
-              <td>{service.name}</td>
-              <td><span className="status-dot" /> {service.status}</td>
-              <td>{service.bind ? `${service.bind}:${service.port}` : service.port}</td>
+      {!compact && (
+        <table className="service-table">
+          <thead>
+            <tr>
+              <th>服务</th>
+              <th>状态</th>
+              <th>端口</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {snapshot.services.map((service) => (
+              <tr key={service.name}>
+                <td>{service.name}</td>
+                <td><span className="status-dot" /> {service.status}</td>
+                <td>{service.bind ? `${service.bind}:${service.port}` : service.port}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
-      <div className="health-list">
-        {snapshot.healthChecks.map((check) => (
-          <div className="health-row" key={check.id}>
-            <span>{check.id}</span>
-            <Badge tone={check.status === 'passing' ? 'lime' : 'cyan'}>{check.status}</Badge>
-          </div>
-        ))}
-      </div>
+      {!compact && (
+        <div className="health-list">
+          {snapshot.healthChecks.map((check) => (
+            <div className="health-row" key={check.id}>
+              <span>{check.id}</span>
+              <Badge tone={check.status === 'passing' ? 'lime' : 'cyan'}>{check.status}</Badge>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="lesson-meta">
         <button type="button" className="ghost-btn"><ScrollText size={14} /> 查看日志</button>

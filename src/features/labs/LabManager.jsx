@@ -62,44 +62,28 @@ async function handleAction(action) {
 
   return (
     <section className="view-page">
-      <div className="panel panel-pad">
-        <div className="panel-header">
-          <h2 className="section-title"><Container size={18} /> 靶场</h2>
-          <div className="lesson-meta compact-meta">
-            <ConnectionBadge connection={snapshot.connection} />
-            {runtimeError && <Badge tone="amber">本地服务未连接</Badge>}
+      <article className="lesson-document lab-document">
+        <header className="lesson-doc-header">
+          <span className="doc-breadcrumb">靶场 / 本地运行时</span>
+          <div className="lab-title-row">
+            <div>
+              <h1>靶场</h1>
+              <p>{snapshot.title}，用于启动、停止、重置和检查本机 Docker Compose 练习环境。</p>
+            </div>
+            <div className="lesson-meta compact-meta">
+              <ConnectionBadge connection={snapshot.connection} />
+              {runtimeError && <Badge tone="amber">本地服务未连接</Badge>}
+            </div>
           </div>
-        </div>
+          <div className="lesson-meta">
+            <Badge tone={snapshot.status === 'healthy' ? 'lime' : 'amber'}>{snapshot.status}</Badge>
+            <Badge>{snapshot.runtime}</Badge>
+            <Badge>{snapshot.services.length} services</Badge>
+            <Badge>{snapshot.install?.bindAddress || '127.0.0.1'}</Badge>
+          </div>
+        </header>
 
-        <div className="board-grid labs-grid">
-          <article className="board-card">
-            <h3>{snapshot.title}</h3>
-            <p>包含服务、端口、健康检查、重置方式和安全限制。</p>
-            <div className="lesson-meta">
-              <Badge tone={snapshot.status === 'healthy' ? 'lime' : 'amber'}>{snapshot.status}</Badge>
-              <Badge>{snapshot.runtime}</Badge>
-              <Badge>{snapshot.services.length} services</Badge>
-            </div>
-          </article>
-          <article className="board-card">
-            <h3>本机运行时探测</h3>
-            <p>本地服务负责检查 Docker 与 Compose 状态，页面只展示检查结果。</p>
-            <div className="lesson-meta">
-              <Badge tone={snapshot.docker.available ? 'lime' : 'amber'}>Docker</Badge>
-              <Badge tone={snapshot.compose.available ? 'lime' : 'amber'}>Compose</Badge>
-            </div>
-          </article>
-          <article className="board-card">
-            <h3>运行时策略</h3>
-            <p>默认隔离网络、禁止 Docker socket、自动端口、CPU {snapshot.install?.resourceCpu || '1'}、Memory 512MB。</p>
-            <div className="lesson-meta">
-              <Badge tone="lime">默认隔离</Badge>
-              <Badge>{snapshot.install?.bindAddress || '127.0.0.1'}</Badge>
-            </div>
-          </article>
-        </div>
-
-        <div className="mini-panel">
+        <section className="task-reading">
           <div className="panel-header">
             <h3><TerminalSquare size={17} aria-hidden="true" /> 靶场操作</h3>
             <div className="action-toolbar">
@@ -139,15 +123,39 @@ async function handleAction(action) {
               )}
             </div>
           </div>
-        </div>
+        </section>
 
-        <div className="two-column-section">
-          <div className="mini-panel">
-            <h3><ShieldAlert size={17} aria-hidden="true" /> 安全检查</h3>
-            <div className="review-summary">
+        <section className="task-reading">
+          <h3><Container size={17} aria-hidden="true" /> 运行摘要</h3>
+          <div className="lab-status-list">
+            <div>
+              <span>Docker</span>
+              <Badge tone={snapshot.docker.available ? 'lime' : 'amber'}>{snapshot.docker.available ? '可用' : '不可用'}</Badge>
+            </div>
+            <div>
+              <span>Compose</span>
+              <Badge tone={snapshot.compose.available ? 'lime' : 'amber'}>{snapshot.compose.available ? '可用' : '不可用'}</Badge>
+            </div>
+            <div>
+              <span>端口绑定</span>
+              <Badge>{snapshot.install?.bindAddress || '127.0.0.1'}</Badge>
+            </div>
+            <div>
+              <span>资源限制</span>
+              <Badge>CPU {snapshot.install?.resourceCpu || '1'} / Memory 512MB</Badge>
+            </div>
+          </div>
+        </section>
+
+        <section className="task-reading disclosure-stack">
+          <details className="disclosure-panel">
+            <summary>
+              <span><ShieldAlert size={17} aria-hidden="true" /> 安全检查</span>
               <Badge tone={report.status === 'valid' ? 'lime' : 'amber'}>
                 {safetyStatusLabels[report.status] || report.status}
               </Badge>
+            </summary>
+            <div className="review-summary">
               <Badge>{report.serviceCount} 个服务</Badge>
               <Badge>{report.exposedPortCount} 个外部端口</Badge>
               <Badge>{report.healthCheckCount} 个健康检查</Badge>
@@ -163,10 +171,13 @@ async function handleAction(action) {
                 </div>
               ))}
             </div>
-          </div>
+          </details>
 
-          <div className="mini-panel">
-            <h3><FileJson2 size={17} aria-hidden="true" /> 靶场配置摘要</h3>
+          <details className="disclosure-panel">
+            <summary>
+              <span><FileJson2 size={17} aria-hidden="true" /> 靶场配置摘要</span>
+              <Badge>{labManifest.schemaVersion}</Badge>
+            </summary>
             <pre className="manifest-preview">
 {JSON.stringify({
   schemaVersion: labManifest.schemaVersion,
@@ -179,9 +190,9 @@ async function handleAction(action) {
   safety: labManifest.safety,
 }, null, 2)}
             </pre>
-          </div>
-        </div>
-      </div>
+          </details>
+        </section>
+      </article>
     </section>
   );
 }

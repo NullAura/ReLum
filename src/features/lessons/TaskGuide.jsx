@@ -1,6 +1,4 @@
-import { CheckCircle2, Code2, Crosshair, FileCheck2, FlaskConical, ShieldCheck, Waypoints } from 'lucide-react';
-import { Badge } from '../../shared/components/Status';
-import { evidenceLabels } from './evidenceLabels';
+import { Code2, Crosshair, FileCheck2, FlaskConical, ShieldCheck, Waypoints } from 'lucide-react';
 
 const guideSections = [
   { id: 'concept', title: '概念', icon: Waypoints },
@@ -38,20 +36,6 @@ export function TaskGuide({ task }) {
           />
         ))}
 
-        <div className="guide-evidence">
-          <div>
-            <strong>本任务需要保留的证据</strong>
-            <p>完成后用这些证据复盘，避免只记 payload 不记观察过程。</p>
-          </div>
-          <div className="lesson-meta compact-meta">
-            {task.evidence.map((item) => (
-              <Badge tone="cyan" key={item}>
-                <CheckCircle2 size={13} aria-hidden="true" />
-                {evidenceLabels[item] || item}
-              </Badge>
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );
