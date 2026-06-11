@@ -61,6 +61,7 @@ Docker / Compose / Local Files
 - Challenge Verifier：负责 Flag 和自动检查，不把答案暴露给前端静态代码。
 - Safety Guard：在启动前审查高危 Compose 配置。
 - AI Gateway：统一接入本地和云端 AI，执行脱敏和上下文裁剪。
+- AI Provider Registry：声明本地、OpenAI-compatible、自定义和云端 Provider，密钥只读取本地环境变量，不进入前端包。
 
 ## 4. Lab Manifest 设计
 
@@ -208,6 +209,12 @@ Challenge 安全边界：
 - Challenge 元数据可以进入前端，但答案、正则、动态校验密钥和自动检查脚本必须只存在于 Local API 或后端受控运行时。
 - 前端只允许执行格式校验和提交请求，不能包含可推出答案的 `flagRule`。
 - 构建验证必须扫描客户端源码和构建产物，阻止已知 Flag 或校验规则进入浏览器包。
+
+AI 安全边界：
+
+- 本地 Provider 优先，例如 Ollama、LM Studio 和 OpenAI-compatible endpoint。
+- 云端 Provider 只能通过 Local API 读取环境变量密钥，前端只显示是否已配置。
+- 发送给外部 Provider 的上下文必须经过 Flag、API Key、Bearer Token 和 Cookie 脱敏。
 
 ## 10. 迭代路线
 

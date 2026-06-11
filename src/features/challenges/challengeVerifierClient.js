@@ -24,7 +24,7 @@ export async function submitChallengeFlag(challenge, flag) {
     });
 
     if (!response.ok) {
-      throw new Error(`Local API returned ${response.status}`);
+      throw new Error(`本地服务返回 ${response.status}`);
     }
 
     const result = await response.json();
@@ -38,7 +38,7 @@ export async function submitChallengeFlag(challenge, flag) {
       source: 'client-format-check',
       correct: false,
       scoreDelta: 0,
-      message: `Local API 未连接：${error.message}`,
+      message: `本地服务未连接：${error.message}`,
     };
   }
 }

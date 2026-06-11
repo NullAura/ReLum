@@ -104,8 +104,8 @@ export function createLabCommandPlans(manifest) {
 
 export function createLabRuntimeSnapshot(manifest, options = {}) {
   const safetyReport = analyzeLabManifest(manifest);
-  const docker = options.docker || { available: false, detail: 'Local API 未连接' };
-  const compose = options.compose || { available: false, detail: 'Local API 未连接' };
+  const docker = options.docker || { available: false, detail: '本地服务未连接' };
+  const compose = options.compose || { available: false, detail: '本地服务未连接' };
   const serviceStatuses = options.serviceStatuses || {};
   const status = options.status || (docker.available && compose.available ? manifest.status : 'not-ready');
 

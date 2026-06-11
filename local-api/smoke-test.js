@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { getAiRegistryReport, planAiProviderCheck, redactAiContext } from './services/aiService.js';
 import { getLabRuntimeSnapshot, listLabs, planLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
 import { getContentRegistryReport } from './services/contentRegistryService.js';
@@ -35,6 +36,23 @@ assert.equal(registryReport.connection, 'local-api');
 assert.equal(registryReport.activeReport.status, 'valid');
 assert.equal(registryReport.activeReport.summary.challengeCount, 3);
 assert.equal(registryReport.activeReport.checks.every((check) => check.pass || check.severity === 'warning'), true);
+
+const aiRegistry = getAiRegistryReport({
+  RELUM_AI_OLLAMA_BASE_URL: 'http://127.0.0.1:11434',
+  OPENAI_API_KEY: 'test-key',
+});
+assert.equal(aiRegistry.connection, 'local-api');
+assert.equal(aiRegistry.summary.total >= 8, true);
+assert.equal(aiRegistry.summary.local >= 2, true);
+assert.equal(aiRegistry.summary.configured >= 2, true);
+
+const providerCheck = planAiProviderCheck('ollama', { RELUM_AI_OLLAMA_BASE_URL: 'http://127.0.0.1:11434' });
+assert.equal(providerCheck.dryRun, true);
+assert.equal(providerCheck.canConnect, true);
+
+const redacted = redactAiContext('Authorization: Bearer abc.def\nFlag RL{demo_flag}\nCookie: sid=123');
+assert.equal(redacted.includes('RL{demo_flag}'), false);
+assert.equal(redacted.includes('abc.def'), false);
 
 const tempDir = await mkdtemp(join(tmpdir(), 'relum-progress-'));
 try {

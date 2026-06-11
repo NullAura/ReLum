@@ -8,7 +8,7 @@ export async function fetchProgressRecord() {
   const response = await fetch(`${getApiBase()}/api/progress`);
 
   if (!response.ok) {
-    throw new Error(`Local API returned ${response.status}`);
+    throw new Error(`本地服务返回 ${response.status}`);
   }
 
   return response.json();
@@ -22,7 +22,7 @@ export async function persistProgressRecord(progress) {
   });
 
   if (!response.ok) {
-    throw new Error(`Local API returned ${response.status}`);
+    throw new Error(`本地服务返回 ${response.status}`);
   }
 
   return response.json();

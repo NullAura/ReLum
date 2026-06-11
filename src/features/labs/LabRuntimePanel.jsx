@@ -1,7 +1,7 @@
 import { Container, ExternalLink, ScrollText, Settings, TerminalSquare } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { lab } from '../../content/built-in/catalog';
-import { Badge } from '../../shared/components/Status';
+import { Badge, ConnectionBadge } from '../../shared/components/Status';
 import { createStaticLabSnapshot, fetchLabRuntimeSnapshot } from './labRuntimeClient';
 
 export function LabRuntimePanel({ onOpenTerminal }) {
@@ -30,9 +30,7 @@ export function LabRuntimePanel({ onOpenTerminal }) {
           <Container size={17} color="var(--lime)" aria-hidden="true" />
           靶场运行时
         </h3>
-        <Badge tone={snapshot.connection === 'local-api' ? 'lime' : 'amber'}>
-          {snapshot.connection === 'local-api' ? 'API' : 'Static'}
-        </Badge>
+        <ConnectionBadge connection={snapshot.connection} />
       </div>
 
       <div className="runtime-pill" style={{ marginBottom: 12 }}>

@@ -177,7 +177,7 @@ export function planLabAction(labId, action) {
     executed: false,
     dryRun: true,
     blocked,
-    reason: blocked ? 'Manifest safety review blocked this action.' : 'Dry run only. Execute support is intentionally gated.',
+    reason: blocked ? '安全检查阻止了本次操作。' : '当前只生成操作计划；真实执行需要在本地服务中开启受控执行。',
     projectRoot,
     plan: { ...plan, cwd: projectRoot },
     safetyReport: snapshot.safetyReport,

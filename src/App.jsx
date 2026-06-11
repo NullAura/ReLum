@@ -17,7 +17,7 @@ function App() {
         dispatchProgress({ type: 'HYDRATE_PROGRESS', progress: record.progress });
       })
       .catch(() => {
-        // Keep the localStorage fallback active when the Local API is not running.
+        // 本地服务未运行时保留浏览器存储回退。
       })
       .finally(() => {
         if (active) setProgressReady(true);
@@ -33,7 +33,7 @@ function App() {
 
     saveProgress(progress);
     persistProgressRecord(progress).catch(() => {
-      // localStorage remains the offline fallback if the Local API disconnects.
+      // 本地服务断开时继续保留浏览器存储回退。
     });
   }, [progress, progressReady]);
 

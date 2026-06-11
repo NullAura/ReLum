@@ -1,7 +1,12 @@
 import { Boxes, CheckCircle2, FileCheck2, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Badge } from '../../shared/components/Status';
+import { Badge, ConnectionBadge } from '../../shared/components/Status';
 import { createStaticContentRegistryReport, fetchContentRegistryReport } from './contentRegistryClient';
+
+const packStatusLabels = {
+  valid: '可安装',
+  invalid: '需修复',
+};
 
 export function ContentPackPage() {
   const [registryReport, setRegistryReport] = useState(() => createStaticContentRegistryReport());
@@ -32,12 +37,10 @@ export function ContentPackPage() {
     <section className="view-page">
       <div className="panel panel-pad">
         <div className="panel-header">
-          <h2 className="section-title"><Boxes size={18} /> Content Packs</h2>
+          <h2 className="section-title"><Boxes size={18} /> 内容包</h2>
           <div className="lesson-meta compact-meta">
-            <Badge tone={registryReport.connection === 'local-api' ? 'lime' : 'amber'}>
-              {registryReport.connection === 'local-api' ? 'Local API' : 'Static fallback'}
-            </Badge>
-            {registryError && <Badge tone="amber">API offline</Badge>}
+            <ConnectionBadge connection={registryReport.connection} />
+            {registryError && <Badge tone="amber">本地服务未连接</Badge>}
           </div>
         </div>
 
@@ -46,18 +49,18 @@ export function ContentPackPage() {
             <h3><FileCheck2 size={17} aria-hidden="true" /> {report.pack.name}</h3>
             <p className="ai-copy">{report.pack.description}</p>
             <div className="lesson-meta">
-              <Badge tone="lime">{report.status}</Badge>
+              <Badge tone="lime">{packStatusLabels[report.status] || report.status}</Badge>
               <Badge>{report.pack.version}</Badge>
               <Badge>{report.pack.license}</Badge>
-              <Badge>{report.registry.capabilities.length} capabilities</Badge>
+              <Badge>{report.registry.capabilities.length} 项能力</Badge>
             </div>
 
             <div className="content-pack-stats">
-              <div><strong>{report.summary.pathCount}</strong><span>Paths</span></div>
-              <div><strong>{report.summary.moduleCount}</strong><span>Modules</span></div>
-              <div><strong>{report.summary.challengeCount}</strong><span>Challenges</span></div>
-              <div><strong>{report.summary.labCount}</strong><span>Labs</span></div>
-              <div><strong>{report.summary.failedChecks}</strong><span>Failed</span></div>
+              <div><strong>{report.summary.pathCount}</strong><span>路线</span></div>
+              <div><strong>{report.summary.moduleCount}</strong><span>模块</span></div>
+              <div><strong>{report.summary.challengeCount}</strong><span>挑战</span></div>
+              <div><strong>{report.summary.labCount}</strong><span>靶场</span></div>
+              <div><strong>{report.summary.failedChecks}</strong><span>问题</span></div>
             </div>
           </div>
 
@@ -75,16 +78,16 @@ export function ContentPackPage() {
         </div>
 
         <div className="mini-panel">
-          <h3>Registry 索引</h3>
+          <h3>已安装内容</h3>
           <div className="board-grid">
             {registryReport.packs.map((pack) => (
               <div className="board-card compact-card" key={pack.packId}>
                 <h3>{pack.name}</h3>
                 <p>{pack.packId}</p>
                 <div className="lesson-meta">
-                  <Badge tone={pack.status === 'valid' ? 'lime' : 'amber'}>{pack.status}</Badge>
+                  <Badge tone={pack.status === 'valid' ? 'lime' : 'amber'}>{packStatusLabels[pack.status] || pack.status}</Badge>
                   <Badge>{pack.version}</Badge>
-                  <Badge>{pack.installed ? 'installed' : 'available'}</Badge>
+                  <Badge>{pack.installed ? '已安装' : '可安装'}</Badge>
                 </div>
               </div>
             ))}

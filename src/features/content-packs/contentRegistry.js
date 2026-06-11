@@ -21,18 +21,18 @@ export function validateContentPack(pack = contentPack) {
   const labReport = analyzeLabManifest(labManifest);
 
   const checks = [
-    createCheck('pack-id', 'packId 唯一且存在', Boolean(pack.packId), pack.packId || 'missing'),
-    createCheck('version', '版本号存在', Boolean(pack.version), pack.version || 'missing'),
-    createCheck('license', 'License 已声明', Boolean(pack.license), pack.license || 'missing'),
-    createCheck('paths', 'Path 引用完整', pack.paths.length > 0 && hasAllReferences(pack.paths, knownPathIds), `${pack.paths.length} paths`),
-    createCheck('modules', 'Module 引用完整', pack.modules.length > 0 && hasAllReferences(pack.modules, knownModuleIds), `${pack.modules.length} modules`),
-    createCheck('lessons', 'Lesson 引用完整', pack.lessons.length > 0 && hasAllReferences(pack.lessons, knownLessonIds), `${pack.lessons.length} lessons`),
-    createCheck('challenges', 'Challenge 引用完整', pack.challenges.length > 0 && hasAllReferences(pack.challenges, knownChallengeIds), `${pack.challenges.length} challenges`),
-    createCheck('labs', 'Lab manifest 引用完整', pack.labs.length > 0 && hasAllReferences(pack.labs, knownLabIds), `${pack.labs.length} labs`),
-    createCheck('cases', 'Case 引用完整', hasAllReferences(pack.cases, knownCaseIds), `${pack.cases.length} cases`, 'warning'),
-    createCheck('capabilities', '运行能力已满足', hasAllReferences(pack.requiredCapabilities, new Set(registryCapabilities)), pack.requiredCapabilities.join(', ')),
-    createCheck('lab-safety', '关联 Lab 安全审查通过', labReport.status === 'valid', labReport.status),
-    createCheck('safety', '安全说明已声明', pack.safetyNotes.length > 0, `${pack.safetyNotes.length} notes`),
+    createCheck('pack-id', '内容包标识存在', Boolean(pack.packId), pack.packId || '缺失'),
+    createCheck('version', '版本号存在', Boolean(pack.version), pack.version || '缺失'),
+    createCheck('license', '许可证已声明', Boolean(pack.license), pack.license || '缺失'),
+    createCheck('paths', '学习路线引用完整', pack.paths.length > 0 && hasAllReferences(pack.paths, knownPathIds), `${pack.paths.length} 条路线`),
+    createCheck('modules', '模块引用完整', pack.modules.length > 0 && hasAllReferences(pack.modules, knownModuleIds), `${pack.modules.length} 个模块`),
+    createCheck('lessons', '章节引用完整', pack.lessons.length > 0 && hasAllReferences(pack.lessons, knownLessonIds), `${pack.lessons.length} 个章节`),
+    createCheck('challenges', '挑战引用完整', pack.challenges.length > 0 && hasAllReferences(pack.challenges, knownChallengeIds), `${pack.challenges.length} 个挑战`),
+    createCheck('labs', '靶场引用完整', pack.labs.length > 0 && hasAllReferences(pack.labs, knownLabIds), `${pack.labs.length} 个靶场`),
+    createCheck('cases', '案例引用完整', hasAllReferences(pack.cases, knownCaseIds), `${pack.cases.length} 个案例`, 'warning'),
+    createCheck('capabilities', '运行能力已满足', hasAllReferences(pack.requiredCapabilities, new Set(registryCapabilities)), `${pack.requiredCapabilities.length} 项能力`),
+    createCheck('lab-safety', '关联靶场安全检查通过', labReport.status === 'valid', labReport.status === 'valid' ? '通过' : '需处理'),
+    createCheck('safety', '安全说明已声明', pack.safetyNotes.length > 0, `${pack.safetyNotes.length} 条说明`),
   ];
   const failedRequiredChecks = checks.filter((check) => !check.pass && check.severity !== 'warning');
 

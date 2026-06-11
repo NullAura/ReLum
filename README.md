@@ -2,7 +2,7 @@
 
 ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明书》和《下一代学习型靶场架构设计说明书》重新设计的前端原型项目。
 
-本项目不依赖原 ReLum 代码结构，目标是从零实现一套本地优先、路径驱动、边学边动手的网络安全学习型靶场体验。当前实现已经加入本地 API 雏形，用于承载 Lab 运行时、Compose 命令计划、安全审查、Challenge 校验、Progress JSON 存储和 Content Registry 校验。
+本项目不依赖原 ReLum 代码结构，目标是从零实现一套本地优先、路径驱动、边学边动手的网络安全学习型靶场体验。当前实现已经加入本地 API 雏形，用于承载 Lab 运行时、Compose 命令计划、安全审查、Challenge 校验、Progress JSON 存储、Content Registry 校验和 AI Provider Registry。
 
 ## 当前实现范围
 
@@ -11,7 +11,7 @@ ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明�
 - Challenge Flag 输入和本地状态反馈
 - Hint 分级解锁交互
 - Docker Compose 靶场运行时状态面板
-- Local API：Lab runtime、Compose dry-run、Challenge verifier、Progress JSON store、Content Registry
+- Local API：Lab runtime、Compose dry-run、Challenge verifier、Progress JSON store、Content Registry、AI Provider Registry
 - Labs 管理页面、Manifest 安全审查和操作计划
 - `labs/sqli-basic` 本地靶场模块目录契约
 - Blue Team Cases 列表
@@ -57,6 +57,8 @@ Labs 页面会优先连接 Local API。API 不可用时，页面回退到静态�
 学习进度会优先保存到 `data/progress.json`，Local API 不可用时保留浏览器 `localStorage` 回退。
 
 Content Packs 页面会优先读取 Local API 的 Content Registry 报告，校验内容包 ID、引用完整性、运行能力和关联 Lab 安全审查。
+
+Settings 页面会优先读取 Local API 的 AI Provider Registry，支持本地 Ollama、LM Studio、自定义 OpenAI-compatible endpoint 以及常见云端 Provider 的配置状态展示；密钥只通过环境变量存在于本地 API 进程。
 
 ## 验证
 

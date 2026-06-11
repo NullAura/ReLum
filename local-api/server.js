@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { getAiRegistryReport, planAiProviderCheck } from './services/aiService.js';
 import { listLabs, getLabRuntimeSnapshot, planLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
 import { getContentPackReport, getContentRegistryReport } from './services/contentRegistryService.js';
@@ -57,6 +58,18 @@ async function handleRequest(request, response) {
 
   if (request.method === 'GET' && url.pathname === '/api/content-packs') {
     sendJson(response, 200, getContentRegistryReport());
+    return;
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/ai/providers') {
+    sendJson(response, 200, getAiRegistryReport());
+    return;
+  }
+
+  const aiProviderCheckMatch = url.pathname.match(/^\/api\/ai\/providers\/([^/]+)\/check$/);
+  if (request.method === 'POST' && aiProviderCheckMatch) {
+    await readBody(request);
+    sendJson(response, 200, planAiProviderCheck(aiProviderCheckMatch[1]));
     return;
   }
 

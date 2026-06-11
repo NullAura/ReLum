@@ -19,3 +19,13 @@ export function StatusIcon({ status }) {
 export function Badge({ children, tone = '' }) {
   return <span className={`badge ${tone}`}>{children}</span>;
 }
+
+export function ConnectionBadge({ connection }) {
+  const connected = connection === 'local-api';
+
+  return (
+    <Badge tone={connected ? 'lime' : 'amber'}>
+      {connected ? '本地服务已连接' : '离线预览'}
+    </Badge>
+  );
+}

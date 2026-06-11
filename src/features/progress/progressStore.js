@@ -16,6 +16,21 @@ export function saveProgress(progress) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
 }
 
+function getTaskTitle(taskId) {
+  return lesson.tasks.find((task) => task.id === taskId)?.title || taskId;
+}
+
+function getChallengeTitle(challengeId) {
+  return challenges.find((challenge) => challenge.id === challengeId)?.title || challengeId;
+}
+
+function getHintLabel(challengeId, hintId) {
+  const challenge = challenges.find((item) => item.id === challengeId);
+  const hint = challenge?.hints?.find((item) => item.id === hintId);
+
+  return hint?.text || hintId;
+}
+
 export function progressReducer(state, action) {
   switch (action.type) {
     case 'HYDRATE_PROGRESS':
@@ -32,7 +47,7 @@ export function progressReducer(state, action) {
         taskStatus: { ...state.taskStatus, [action.taskId]: 'done' },
         completedTasks: wasCompleted ? state.completedTasks : state.completedTasks + 1,
         auditLog: [
-          { id: `audit-${Date.now()}`, type: 'TASK_COMPLETED', message: `完成任务 ${action.taskId}`, severity: 'info' },
+          { id: `audit-${Date.now()}`, type: 'TASK_COMPLETED', message: `完成任务：${getTaskTitle(action.taskId)}`, severity: 'info' },
           ...state.auditLog,
         ],
       };
@@ -54,7 +69,7 @@ export function progressReducer(state, action) {
           {
             id: `audit-${Date.now()}`,
             type: 'HINT_UNLOCKED',
-            message: `解锁 ${action.hintId}，扣分 ${action.cost}`,
+            message: `解锁提示：${getHintLabel(action.challengeId, action.hintId)}，扣分 ${action.cost}`,
             severity: action.cost > 0 ? 'warning' : 'info',
           },
           ...state.auditLog,
@@ -74,7 +89,7 @@ export function progressReducer(state, action) {
           {
             id: `audit-${Date.now()}`,
             type: 'FLAG_SUBMITTED',
-            message: `${action.submission.correct ? '通过' : '失败'}：${action.submission.challengeId}`,
+            message: `${action.submission.correct ? '通过' : '失败'}：${getChallengeTitle(action.submission.challengeId)}`,
             severity: action.submission.correct ? 'info' : 'warning',
           },
           ...state.auditLog,

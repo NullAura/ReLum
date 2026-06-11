@@ -1,7 +1,7 @@
 import { Container, FileJson2, Play, RotateCcw, ShieldAlert, Square, TerminalSquare } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { labManifest } from '../../content/built-in/catalog';
-import { Badge } from '../../shared/components/Status';
+import { Badge, ConnectionBadge } from '../../shared/components/Status';
 import { getSeverityTone } from './labRuntime';
 import { createStaticLabSnapshot, fetchLabRuntimeSnapshot, requestLabAction } from './labRuntimeClient';
 
@@ -11,6 +11,11 @@ const actionOptions = [
   { id: 'reset', label: '重置', icon: RotateCcw },
   { id: 'logs', label: '日志计划', icon: TerminalSquare },
 ];
+
+const safetyStatusLabels = {
+  valid: '通过',
+  blocked: '阻止',
+};
 
 export function LabManager() {
   const [snapshot, setSnapshot] = useState(() => createStaticLabSnapshot(labManifest));
@@ -48,7 +53,7 @@ export function LabManager() {
         action,
         dryRun: true,
         executed: false,
-        reason: 'Local API 未连接，显示前端静态命令计划。',
+        reason: '本地服务未连接，当前只显示静态操作计划。',
         plan: snapshot.commandPlans[action],
       });
       setRuntimeError(error.message);
@@ -59,19 +64,17 @@ export function LabManager() {
     <section className="view-page">
       <div className="panel panel-pad">
         <div className="panel-header">
-          <h2 className="section-title"><Container size={18} /> Labs</h2>
+          <h2 className="section-title"><Container size={18} /> 靶场</h2>
           <div className="lesson-meta compact-meta">
-            <Badge tone={snapshot.connection === 'local-api' ? 'lime' : 'amber'}>
-              {snapshot.connection === 'local-api' ? 'Local API' : 'Static fallback'}
-            </Badge>
-            {runtimeError && <Badge tone="amber">API offline</Badge>}
+            <ConnectionBadge connection={snapshot.connection} />
+            {runtimeError && <Badge tone="amber">本地服务未连接</Badge>}
           </div>
         </div>
 
         <div className="board-grid labs-grid">
           <article className="board-card">
             <h3>{snapshot.title}</h3>
-            <p>Manifest 驱动，声明服务、端口、健康检查、重置策略和安全边界。</p>
+            <p>包含服务、端口、健康检查、重置方式和安全限制。</p>
             <div className="lesson-meta">
               <Badge tone={snapshot.status === 'healthy' ? 'lime' : 'amber'}>{snapshot.status}</Badge>
               <Badge>{snapshot.runtime}</Badge>
@@ -80,7 +83,7 @@ export function LabManager() {
           </article>
           <article className="board-card">
             <h3>本机运行时探测</h3>
-            <p>Local API 探测 Docker 与 Compose，不在前端拼接或执行 shell 命令。</p>
+            <p>本地服务负责检查 Docker 与 Compose 状态，页面只展示检查结果。</p>
             <div className="lesson-meta">
               <Badge tone={snapshot.docker.available ? 'lime' : 'amber'}>Docker</Badge>
               <Badge tone={snapshot.compose.available ? 'lime' : 'amber'}>Compose</Badge>
@@ -90,7 +93,7 @@ export function LabManager() {
             <h3>运行时策略</h3>
             <p>默认隔离网络、禁止 Docker socket、自动端口、CPU {snapshot.install?.resourceCpu || '1'}、Memory 512MB。</p>
             <div className="lesson-meta">
-              <Badge tone="lime">Safe by default</Badge>
+              <Badge tone="lime">默认隔离</Badge>
               <Badge>{snapshot.install?.bindAddress || '127.0.0.1'}</Badge>
             </div>
           </article>
@@ -98,7 +101,7 @@ export function LabManager() {
 
         <div className="mini-panel">
           <div className="panel-header">
-            <h3><TerminalSquare size={17} aria-hidden="true" /> Lab 操作计划</h3>
+            <h3><TerminalSquare size={17} aria-hidden="true" /> 靶场操作</h3>
             <div className="action-toolbar">
               {actionOptions.map((action) => {
                 const Icon = action.icon;
@@ -126,7 +129,7 @@ export function LabManager() {
             <div>
               <span className="caption">执行策略</span>
               <p className="ai-copy">
-                {actionResult?.reason || '默认 dry-run，Local API 返回命令计划和安全审查结果，真实执行将在后端受控开启。'}
+                {actionResult?.reason || '当前只生成操作计划；真实执行需要在本地服务中开启受控执行。'}
               </p>
             </div>
           </div>
@@ -134,12 +137,14 @@ export function LabManager() {
 
         <div className="two-column-section">
           <div className="mini-panel">
-            <h3><ShieldAlert size={17} aria-hidden="true" /> Manifest 安全审查</h3>
+            <h3><ShieldAlert size={17} aria-hidden="true" /> 安全检查</h3>
             <div className="review-summary">
-              <Badge tone={report.status === 'valid' ? 'lime' : 'amber'}>{report.status}</Badge>
-              <Badge>{report.serviceCount} services</Badge>
-              <Badge>{report.exposedPortCount} exposed ports</Badge>
-              <Badge>{report.healthCheckCount} health checks</Badge>
+              <Badge tone={report.status === 'valid' ? 'lime' : 'amber'}>
+                {safetyStatusLabels[report.status] || report.status}
+              </Badge>
+              <Badge>{report.serviceCount} 个服务</Badge>
+              <Badge>{report.exposedPortCount} 个外部端口</Badge>
+              <Badge>{report.healthCheckCount} 个健康检查</Badge>
             </div>
             <div className="review-list">
               {report.findings.map((finding) => (
@@ -155,7 +160,7 @@ export function LabManager() {
           </div>
 
           <div className="mini-panel">
-            <h3><FileJson2 size={17} aria-hidden="true" /> Lab Manifest 摘要</h3>
+            <h3><FileJson2 size={17} aria-hidden="true" /> 靶场配置摘要</h3>
             <pre className="manifest-preview">
 {JSON.stringify({
   schemaVersion: labManifest.schemaVersion,

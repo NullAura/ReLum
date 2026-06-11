@@ -11,7 +11,7 @@ export const runtimeSettings = {
 };
 
 export const aiSettings = {
-  defaultProvider: 'Ollama local',
+  defaultProvider: 'ollama',
   localFirst: true,
   redactBeforeSend: true,
   allowCloudSensitiveContext: false,

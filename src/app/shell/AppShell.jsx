@@ -23,13 +23,13 @@ import { SettingsPage } from '../../features/settings/SettingsPage';
 import { getProgressSummary } from '../../features/progress/progressStore';
 
 const navItems = [
-  { id: 'academy', label: 'Academy', icon: GraduationCap },
-  { id: 'lessons', label: 'Lessons', icon: BookOpen },
-  { id: 'challenges', label: 'Challenges', icon: Trophy },
-  { id: 'labs', label: 'Labs', icon: FlaskConical },
-  { id: 'cases', label: 'Cases', icon: BriefcaseBusiness },
-  { id: 'content', label: 'Content Packs', icon: Boxes },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'academy', label: '学习路线', icon: GraduationCap },
+  { id: 'lessons', label: '章节', icon: BookOpen },
+  { id: 'challenges', label: '挑战', icon: Trophy },
+  { id: 'labs', label: '靶场', icon: FlaskConical },
+  { id: 'cases', label: '案例', icon: BriefcaseBusiness },
+  { id: 'content', label: '内容包', icon: Boxes },
+  { id: 'settings', label: '设置', icon: Settings },
 ];
 
 export function AppShell({ activeView, onViewChange, progress, dispatchProgress }) {
@@ -42,7 +42,7 @@ export function AppShell({ activeView, onViewChange, progress, dispatchProgress 
           <div className="brand-mark"><Shield size={19} aria-hidden="true" /></div>
           <div className="brand-copy">
             <h1 className="brand-title">ReLum <span>Next</span></h1>
-            <p className="brand-subtitle">Local-First Cybersecurity Learning</p>
+            <p className="brand-subtitle">本地靶场工作台</p>
           </div>
         </div>
 

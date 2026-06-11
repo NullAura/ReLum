@@ -883,6 +883,44 @@ a {
   font-size: 11px;
 }
 
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.provider-card {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(8, 18, 23, 0.72);
+  padding: 12px;
+}
+
+.provider-card-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.provider-card strong,
+.provider-card span {
+  display: block;
+}
+
+.provider-card span,
+.provider-card p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.provider-card p {
+  overflow-wrap: anywhere;
+  margin: 0;
+}
+
 .view-page {
   padding: 12px;
 }
@@ -958,6 +996,7 @@ a {
   .board-grid,
   .two-column-section,
   .command-grid,
+  .provider-grid,
   .content-pack-stats {
     grid-template-columns: 1fr;
   }

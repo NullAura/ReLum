@@ -8,7 +8,7 @@ export const tracks = [
   {
     id: 'ctf-foundation',
     title: 'CTF 零基础主线',
-    description: '参考 Level 式训练，补齐 Linux、Web、Crypto、Forensics 和 Reverse 入门。',
+    description: '通过短关卡补齐 Linux、Web、Crypto、Forensics 和 Reverse 入门。',
     pathIds: ['ctf-zero-to-one'],
   },
   {
@@ -259,11 +259,11 @@ export const cases = [
 
 export const contentPack = {
   packId: 'relum-next-built-in',
-  name: 'ReLum Next Built-in Academy Pack',
+  name: 'ReLum Next 内置训练内容包',
   version: '0.1.0',
   author: 'ReLum Next',
   license: 'MIT',
-  description: '内置 Web、CTF、蓝队和 Lab 设计样例，满足主线学习与本地靶场 MVP。',
+  description: '内置 Web、CTF、蓝队和靶场课程，覆盖主线学习与本地练习。',
   supportedRuntime: ['browser', 'docker', 'compose'],
   requiredCapabilities: ['content-registry', 'progress-store', 'challenge-verifier', 'lab-runtime'],
   paths: paths.map((path) => path.id),
@@ -272,11 +272,6 @@ export const contentPack = {
   challenges: challenges.map((challenge) => challenge.id),
   labs: [labManifest.id],
   cases: cases.map((item) => item.id),
-  externalReferences: [
-    { title: 'OWASP WebGoat', purpose: '交互式教学结构参考' },
-    { title: 'Vulhub', purpose: 'Compose 复现环境结构参考' },
-    { title: 'CTFd', purpose: 'Challenge、Flag、Hint、计分参考' },
-  ],
   safetyNotes: [
     '所有攻击任务限定在本地授权靶场。',
     '默认禁止 Docker socket、host network 和 privileged 容器。',
