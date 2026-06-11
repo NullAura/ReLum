@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { appendAuditEvent, getAuditStorageInfo, listAuditEvents } from './services/auditService.js';
 import { getAiRegistryReport, planAiProviderCheck } from './services/aiService.js';
 import { listLabs, getLabRuntimeSnapshot, planLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
@@ -67,6 +68,14 @@ async function handleRequest(request, response) {
     return;
   }
 
+  if (request.method === 'GET' && url.pathname === '/api/audit') {
+    sendJson(response, 200, {
+      ...getAuditStorageInfo(),
+      events: await listAuditEvents({ limit: Number(url.searchParams.get('limit')) || 80 }),
+    });
+    return;
+  }
+
   if (request.method === 'GET' && url.pathname === '/api/reports') {
     sendJson(response, 200, {
       ...getReportStorageInfo(),
@@ -81,7 +90,18 @@ async function handleRequest(request, response) {
   const aiProviderCheckMatch = url.pathname.match(/^\/api\/ai\/providers\/([^/]+)\/check$/);
   if (request.method === 'POST' && aiProviderCheckMatch) {
     await readBody(request);
-    sendJson(response, 200, planAiProviderCheck(aiProviderCheckMatch[1]));
+    const result = planAiProviderCheck(aiProviderCheckMatch[1]);
+    await appendAuditEvent({
+      type: 'AI_PROVIDER_CHECK',
+      severity: result.canConnect ? 'info' : 'warning',
+      message: '生成 AI Provider 检查计划',
+      target: result.providerId,
+      metadata: {
+        dryRun: result.dryRun,
+        canConnect: result.canConnect,
+      },
+    });
+    sendJson(response, 200, result);
     return;
   }
 
@@ -104,7 +124,19 @@ async function handleRequest(request, response) {
 
   if (request.method === 'POST' && url.pathname === '/api/reports') {
     const body = await readBody(request);
-    sendJson(response, 201, await createReportRecord(body));
+    const result = await createReportRecord(body);
+    await appendAuditEvent({
+      type: 'REPORT_SAVED',
+      severity: 'info',
+      message: '保存任务复盘报告',
+      target: result.report.taskId,
+      metadata: {
+        lessonId: result.report.lessonId,
+        reportId: result.report.id,
+        labId: result.report.labId,
+      },
+    });
+    sendJson(response, 201, result);
     return;
   }
 
@@ -117,14 +149,38 @@ async function handleRequest(request, response) {
   const actionMatch = url.pathname.match(/^\/api\/labs\/([^/]+)\/actions\/([^/]+)$/);
   if (request.method === 'POST' && actionMatch) {
     await readBody(request);
-    sendJson(response, 200, planLabAction(actionMatch[1], actionMatch[2]));
+    const result = planLabAction(actionMatch[1], actionMatch[2]);
+    await appendAuditEvent({
+      type: result.blocked ? 'LAB_ACTION_BLOCKED' : 'LAB_ACTION_PLANNED',
+      severity: result.blocked ? 'warning' : 'info',
+      message: `${result.blocked ? '阻止' : '生成'}靶场操作计划：${result.action}`,
+      target: result.labId,
+      metadata: {
+        action: result.action,
+        dryRun: result.dryRun,
+        blocked: result.blocked,
+      },
+    });
+    sendJson(response, 200, result);
     return;
   }
 
   const challengeMatch = url.pathname.match(/^\/api\/challenges\/([^/]+)\/verify$/);
   if (request.method === 'POST' && challengeMatch) {
     const body = await readBody(request);
-    sendJson(response, 200, verifyChallengeSubmission(challengeMatch[1], body.flag || ''));
+    const result = verifyChallengeSubmission(challengeMatch[1], body.flag || '');
+    await appendAuditEvent({
+      type: 'FLAG_SUBMITTED',
+      severity: result.correct ? 'info' : 'warning',
+      message: result.correct ? 'Flag 校验通过' : 'Flag 校验失败',
+      target: result.challengeId,
+      metadata: {
+        correct: result.correct,
+        scoreDelta: result.scoreDelta,
+        source: 'local-api',
+      },
+    });
+    sendJson(response, 200, result);
     return;
   }
 

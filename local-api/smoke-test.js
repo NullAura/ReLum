@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { appendAuditEvent, listAuditEvents } from './services/auditService.js';
 import { getAiRegistryReport, planAiProviderCheck, redactAiContext } from './services/aiService.js';
 import { getLabRuntimeSnapshot, listLabs, planLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
@@ -103,6 +104,25 @@ try {
   const reports = await listReportRecords({ lessonId: 'lesson-sqli-character', taskId: 'boolean' }, tempDir);
   assert.equal(reports.length, 1);
   assert.equal(reports[0].impact.includes('认证查询'), true);
+
+  await appendAuditEvent({
+    type: 'LAB_ACTION_PLANNED',
+    message: '生成靶场操作计划：start',
+    target: 'lab-web-sqli-basic',
+    metadata: { action: 'start', dryRun: true },
+  }, tempDir);
+  await appendAuditEvent({
+    type: 'FLAG_SUBMITTED',
+    severity: 'warning',
+    message: 'Flag 校验失败',
+    target: 'challenge-sqli-character-login',
+    metadata: { correct: false },
+  }, tempDir);
+
+  const auditEvents = await listAuditEvents({ limit: 10 }, tempDir);
+  assert.equal(auditEvents.length, 2);
+  assert.equal(auditEvents[0].type, 'FLAG_SUBMITTED');
+  assert.equal(auditEvents[1].target, 'lab-web-sqli-basic');
 } finally {
   await rm(tempDir, { recursive: true, force: true });
 }

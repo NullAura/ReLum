@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { labManifest, lesson } from '../../content/built-in/catalog';
 import { Badge, ConnectionBadge } from '../../shared/components/Status';
 import { aiSettings, runtimeSettings } from './settingsModel';
+import { createStaticAuditReport, fetchAuditReport } from './auditClient';
 import { createStaticAiRegistryReport, fetchAiRegistryReport, requestAiProviderCheck } from './aiRegistryClient';
 
 const providerKindLabels = {
@@ -22,6 +23,10 @@ const auditTypeLabels = {
   HINT_UNLOCKED: '提示解锁',
   FLAG_SUBMITTED: 'Flag 提交',
   LAB_STARTED: '靶场启动',
+  LAB_ACTION_PLANNED: '靶场计划',
+  LAB_ACTION_BLOCKED: '安全阻断',
+  REPORT_SAVED: '复盘保存',
+  AI_PROVIDER_CHECK: 'AI 检查',
 };
 
 function getProviderEndpointLabel(provider) {
@@ -50,6 +55,7 @@ function getAuditMessage(event) {
 
 export function SettingsPage({ progress }) {
   const [aiRegistry, setAiRegistry] = useState(() => createStaticAiRegistryReport());
+  const [auditReport, setAuditReport] = useState(() => createStaticAuditReport(progress.auditLog));
   const [aiError, setAiError] = useState('');
   const [providerCheck, setProviderCheck] = useState(null);
 
@@ -72,6 +78,24 @@ export function SettingsPage({ progress }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    fetchAuditReport()
+      .then((report) => {
+        if (!active) return;
+        setAuditReport(report);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAuditReport(createStaticAuditReport(progress.auditLog));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [progress.auditLog]);
 
   async function handleProviderCheck(providerId) {
     try {
@@ -185,9 +209,15 @@ export function SettingsPage({ progress }) {
         </div>
 
         <div className="mini-panel">
-          <h3><History size={17} /> 审计日志</h3>
+          <div className="panel-header">
+            <h3><History size={17} /> 审计日志</h3>
+            <div className="lesson-meta compact-meta">
+              <ConnectionBadge connection={auditReport.connection} />
+              <Badge>{auditReport.storage.mode}</Badge>
+            </div>
+          </div>
           <div className="review-list">
-            {progress.auditLog.slice(0, 8).map((event) => (
+            {auditReport.events.slice(0, 8).map((event) => (
               <div className="review-row compact" key={event.id}>
                 <Badge tone={event.severity === 'warning' ? 'amber' : 'cyan'}>
                   {auditTypeLabels[event.type] || event.type}
@@ -195,6 +225,9 @@ export function SettingsPage({ progress }) {
                 <span>{getAuditMessage(event)}</span>
               </div>
             ))}
+            {!auditReport.events.length && (
+              <p className="ai-copy">暂无审计事件。启动靶场、提交 Flag 或保存复盘后会记录到本机审计日志。</p>
+            )}
           </div>
         </div>
       </div>

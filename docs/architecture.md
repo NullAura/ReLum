@@ -193,7 +193,7 @@ content-pack/
 - `src/features/lessons/`：只处理 Lesson 内容、任务清单和任务教程结构，不关心全局导航。
 - `src/features/labs/`：只处理 Lab 运行时状态、操作计划和 Manifest 安全审查展示。
 - `src/features/challenges/`：只处理 Challenge 状态、提示、Flag 提交和校验反馈。
-- `src/features/settings/`：只处理 Docker、AI Provider、安全策略和审计相关配置展示。
+- `src/features/settings/`：只处理 Docker、AI Provider、安全策略和审计相关配置展示；审计事件优先从 Local API 的 `data/audit.log` 读取，API 不可用时使用前端进度审计回退。
 
 ## 9. 安全架构
 
