@@ -1207,6 +1207,42 @@ a {
   line-height: 1.55;
 }
 
+.ai-message-list {
+  display: grid;
+  gap: 8px;
+}
+
+.ai-message {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: rgba(7, 13, 15, 0.5);
+  padding: 9px 10px;
+}
+
+.ai-message.user {
+  border-color: rgba(67, 183, 216, 0.24);
+  background: rgba(67, 183, 216, 0.08);
+}
+
+.ai-message span,
+.ai-message small {
+  display: block;
+  color: var(--subtle);
+  font-size: 11px;
+}
+
+.ai-message p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.ai-message small {
+  margin-top: 6px;
+}
+
 .assist-rail {
   display: grid;
   gap: 10px;

@@ -28,6 +28,8 @@ const auditTypeLabels = {
   LAB_ACTION_BLOCKED: '安全阻断',
   REPORT_SAVED: '复盘保存',
   AI_PROVIDER_CHECK: 'AI 检查',
+  AI_CHAT_COMPLETED: 'AI 响应',
+  AI_CHAT_FALLBACK: 'AI 离线响应',
 };
 
 function getProviderEndpointLabel(provider) {

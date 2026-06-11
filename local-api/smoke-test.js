@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { appendAuditEvent, listAuditEvents } from './services/auditService.js';
-import { getAiRegistryReport, planAiProviderCheck, redactAiContext } from './services/aiService.js';
+import { chatWithAiAssistant, getAiRegistryReport, planAiProviderCheck, redactAiContext } from './services/aiService.js';
 import { getLabRuntimeSnapshot, listLabs, planLabAction, runLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
 import { getContentRegistryReport } from './services/contentRegistryService.js';
@@ -59,6 +59,31 @@ assert.equal(providerCheck.canConnect, true);
 const redacted = redactAiContext('Authorization: Bearer abc.def\nFlag RL{demo_flag}\nCookie: sid=123');
 assert.equal(redacted.includes('RL{demo_flag}'), false);
 assert.equal(redacted.includes('abc.def'), false);
+
+const fallbackReply = await chatWithAiAssistant({
+  providerId: 'openai-compatible',
+  message: '如何验证 RL{demo_flag} 是否被泄露？',
+  context: { taskTitle: '构造条件判断注入' },
+}, { env: {}, fetchImpl: null });
+assert.equal(fallbackReply.source, 'local-fallback');
+assert.equal(fallbackReply.answer.includes('RL{demo_flag}'), false);
+
+const mockReply = await chatWithAiAssistant({
+  providerId: 'openai',
+  message: '下一步怎么记录证据？',
+  context: { taskTitle: '构造条件判断注入' },
+}, {
+  env: { OPENAI_API_KEY: 'test-key' },
+  fetchImpl: async (url, options) => {
+    assert.equal(String(url).includes('/chat/completions'), true);
+    assert.equal(options.headers.Authorization, 'Bearer test-key');
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: '记录状态码、响应长度和页面关键文案。' } }],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  },
+});
+assert.equal(mockReply.source, 'cloud');
+assert.equal(mockReply.answer.includes('状态码'), true);
 
 const tempDir = await mkdtemp(join(tmpdir(), 'relum-progress-'));
 try {

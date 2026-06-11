@@ -77,7 +77,7 @@ Lab Manifest 是本地安装型靶场的核心契约。
   "services": [
     {
       "name": "web",
-      "image": "relum/sqli-basic:latest",
+      "image": "python:3.12-alpine",
       "ports": [{ "container": 80, "host": "auto", "bind": "127.0.0.1" }]
     }
   ],
@@ -86,7 +86,7 @@ Lab Manifest 是本地安装型靶场的核心契约。
   ],
   "reset": {
     "strategy": "compose-down-volumes",
-    "destroys": ["mysql-data"]
+    "destroys": ["sqli-data"]
   },
   "safety": {
     "allowOutbound": false,
@@ -225,6 +225,8 @@ AI 安全边界：
 - 本地 Provider 优先，例如 Ollama、LM Studio 和 OpenAI-compatible endpoint。
 - 云端 Provider 只能通过 Local API 读取环境变量密钥，前端只显示是否已配置。
 - 发送给外部 Provider 的上下文必须经过 Flag、API Key、Bearer Token 和 Cookie 脱敏。
+- AI Gateway 负责协议适配，当前覆盖 Ollama、LM Studio、OpenAI-compatible、OpenAI、Anthropic、Gemini、DeepSeek、Groq 和 Azure OpenAI。
+- Provider 未配置、请求失败或本地 API 不可用时，学习页只能展示本地 fallback 提示，不能把上下文直接从前端发往外部模型。
 
 ## 10. 迭代路线
 
@@ -233,6 +235,7 @@ AI 安全边界：
 - 完成 React 工作台。
 - 完成 Manifest、安全审查、进度、Hint、Flag 的前端模型。
 - 完成内置 SQL 注入靶场的本地 Compose 受控执行。
+- 完成 AI Provider Registry 和 AI Gateway 的本地优先接入。
 
 阶段 2：本地 API。
 

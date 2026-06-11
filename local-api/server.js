@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { appendAuditEvent, getAuditStorageInfo, listAuditEvents } from './services/auditService.js';
-import { getAiRegistryReport, planAiProviderCheck } from './services/aiService.js';
+import { chatWithAiAssistant, getAiRegistryReport, planAiProviderCheck } from './services/aiService.js';
 import { listLabs, getLabRuntimeSnapshot, runLabAction } from './services/labService.js';
 import { verifyChallengeSubmission } from './services/challengeService.js';
 import { getContentPackReport, getContentRegistryReport } from './services/contentRegistryService.js';
@@ -65,6 +65,25 @@ async function handleRequest(request, response) {
 
   if (request.method === 'GET' && url.pathname === '/api/ai/providers') {
     sendJson(response, 200, getAiRegistryReport());
+    return;
+  }
+
+  if (request.method === 'POST' && url.pathname === '/api/ai/chat') {
+    const body = await readBody(request);
+    const result = await chatWithAiAssistant(body);
+    await appendAuditEvent({
+      type: result.source === 'local-fallback' ? 'AI_CHAT_FALLBACK' : 'AI_CHAT_COMPLETED',
+      severity: result.source === 'local-fallback' ? 'warning' : 'info',
+      message: result.source === 'local-fallback' ? 'AI 助教使用本地 fallback' : 'AI 助教完成响应',
+      target: result.providerId,
+      metadata: {
+        providerId: result.providerId,
+        model: result.model,
+        source: result.source,
+        redacted: result.redacted,
+      },
+    });
+    sendJson(response, 200, result);
     return;
   }
 
