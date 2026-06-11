@@ -141,6 +141,7 @@ Adapter 不允许 UI 直接拼接 shell 命令；所有命令必须由 Local API
 - 重置 Lab 不能删除学习进度和报告。
 - 进度导入导出必须使用版本化 schema。
 - 第一阶段 Local API 使用 `data/progress.json` 保存进度记录；前端只保留 `localStorage` 作为 API 不可用时的回退。
+- 第一阶段 Local API 使用 `data/reports/` 保存任务证据与复盘记录；前端只提交报告内容和展示最近记录，API 不可用时保留浏览器本地暂存。
 
 ## 7. 内容包架构
 

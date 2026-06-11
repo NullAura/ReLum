@@ -1,5 +1,6 @@
 import { CheckCircle2, Code2, Crosshair, FileCheck2, FlaskConical, ShieldCheck, Waypoints } from 'lucide-react';
 import { Badge } from '../../shared/components/Status';
+import { evidenceLabels } from './evidenceLabels';
 
 const guideSections = [
   { id: 'concept', title: '概念', icon: Waypoints },
@@ -9,23 +10,6 @@ const guideSections = [
   { id: 'validation', title: '验收', icon: FileCheck2 },
   { id: 'defense', title: '防护', icon: ShieldCheck },
 ];
-
-const evidenceLabels = {
-  request: '请求参数',
-  statusCode: '状态码',
-  responseLength: '响应长度',
-  responseDiff: '响应差异',
-  log: '本地日志',
-  trueResponse: '恒真响应',
-  falseResponse: '恒假响应',
-  session: '会话状态',
-  role: '角色权限',
-  scope: '影响范围',
-  query: '查询语句',
-  result: '读取结果',
-  flag: 'Flag',
-  review: '复盘说明',
-};
 
 export function TaskGuide({ task }) {
   return (

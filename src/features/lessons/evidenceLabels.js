@@ -1,0 +1,16 @@
+export const evidenceLabels = {
+  request: '请求参数',
+  statusCode: '状态码',
+  responseLength: '响应长度',
+  responseDiff: '响应差异',
+  log: '本地日志',
+  trueResponse: '恒真响应',
+  falseResponse: '恒假响应',
+  session: '会话状态',
+  role: '角色权限',
+  scope: '影响范围',
+  query: '查询语句',
+  result: '读取结果',
+  flag: 'Flag',
+  review: '复盘说明',
+};

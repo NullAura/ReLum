@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { lesson } from '../../content/built-in/catalog';
 import { Badge, StatusIcon } from '../../shared/components/Status';
 import { TaskGuide } from './TaskGuide';
+import { TaskReportPanel } from './TaskReportPanel';
 
 export function LessonWorkspace({ progress, dispatchProgress }) {
   const activeTaskId = progress.selectedTaskId;
@@ -66,6 +67,7 @@ export function LessonWorkspace({ progress, dispatchProgress }) {
         </h3>
         <p>{activeTask.detail}</p>
         <TaskGuide task={activeTask} />
+        <TaskReportPanel lessonId={lesson.id} task={activeTask} />
         {progress.taskStatus[activeTask.id] !== 'done' && (
           <button
             type="button"

@@ -4,6 +4,7 @@ import { listLabs, getLabRuntimeSnapshot, planLabAction } from './services/labSe
 import { verifyChallengeSubmission } from './services/challengeService.js';
 import { getContentPackReport, getContentRegistryReport } from './services/contentRegistryService.js';
 import { loadProgressRecord, resetProgressRecord, saveProgressRecord } from './services/progressService.js';
+import { createReportRecord, getReportStorageInfo, listReportRecords } from './services/reportService.js';
 
 const port = Number(process.env.RELUM_LOCAL_API_PORT || 4174);
 
@@ -66,6 +67,17 @@ async function handleRequest(request, response) {
     return;
   }
 
+  if (request.method === 'GET' && url.pathname === '/api/reports') {
+    sendJson(response, 200, {
+      ...getReportStorageInfo(),
+      reports: await listReportRecords({
+        lessonId: url.searchParams.get('lessonId'),
+        taskId: url.searchParams.get('taskId'),
+      }),
+    });
+    return;
+  }
+
   const aiProviderCheckMatch = url.pathname.match(/^\/api\/ai\/providers\/([^/]+)\/check$/);
   if (request.method === 'POST' && aiProviderCheckMatch) {
     await readBody(request);
@@ -87,6 +99,12 @@ async function handleRequest(request, response) {
 
   if (request.method === 'POST' && url.pathname === '/api/progress/reset') {
     sendJson(response, 200, await resetProgressRecord());
+    return;
+  }
+
+  if (request.method === 'POST' && url.pathname === '/api/reports') {
+    const body = await readBody(request);
+    sendJson(response, 201, await createReportRecord(body));
     return;
   }
 

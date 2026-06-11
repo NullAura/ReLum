@@ -7,6 +7,7 @@ import { getLabRuntimeSnapshot, listLabs, planLabAction } from './services/labSe
 import { verifyChallengeSubmission } from './services/challengeService.js';
 import { getContentRegistryReport } from './services/contentRegistryService.js';
 import { loadProgressRecord, saveProgressRecord } from './services/progressService.js';
+import { createReportRecord, listReportRecords } from './services/reportService.js';
 
 const labs = listLabs();
 assert.equal(labs.length, 1);
@@ -76,6 +77,32 @@ try {
   const reloadedRecord = await loadProgressRecord(tempDir);
   assert.equal(reloadedRecord.progress.taskStatus.scope, 'done');
   assert.equal(reloadedRecord.progress.completedTasks, 3);
+
+  const reportRecord = await createReportRecord({
+    lessonId: 'lesson-sqli-character',
+    taskId: 'boolean',
+    taskTitle: '构造条件判断注入',
+    labId: 'lab-web-sqli-basic',
+    evidence: ['trueResponse', 'falseResponse'],
+    observation: '恒真与恒假响应存在差异。',
+    impact: '可证明认证查询被输入改写。',
+    fixPlan: '使用参数化查询后复测恒真 payload 应失败。',
+  }, tempDir);
+
+  assert.match(reportRecord.report.id, /^report-[a-zA-Z0-9-]+$/);
+  assert.equal(reportRecord.report.lessonId, 'lesson-sqli-character');
+  assert.equal(reportRecord.report.evidence.length, 2);
+
+  const sanitizedReport = await createReportRecord({
+    id: '../bad',
+    lessonId: 'lesson-sqli-character',
+    taskId: 'error',
+  }, tempDir);
+  assert.match(sanitizedReport.report.id, /^report-[a-zA-Z0-9-]+$/);
+
+  const reports = await listReportRecords({ lessonId: 'lesson-sqli-character', taskId: 'boolean' }, tempDir);
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].impact.includes('认证查询'), true);
 } finally {
   await rm(tempDir, { recursive: true, force: true });
 }

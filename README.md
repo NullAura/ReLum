@@ -10,8 +10,9 @@ ReLum Next 是根据原 ReLum 的《下一代学习型靶场需求规格说明�
 - Lesson 当前任务文档式学习布局
 - Challenge Flag 输入和本地状态反馈
 - Hint 分级解锁交互
+- 任务证据与复盘记录，优先保存到本机报告目录
 - Docker Compose 靶场运行时状态面板
-- Local API：Lab runtime、Compose dry-run、Challenge verifier、Progress JSON store、Content Registry、AI Provider Registry
+- Local API：Lab runtime、Compose dry-run、Challenge verifier、Progress JSON store、Report JSON store、Content Registry、AI Provider Registry
 - Labs 管理页面、Manifest 安全审查和操作计划
 - `labs/sqli-basic` 本地靶场模块目录契约
 - Blue Team Cases 列表
@@ -51,6 +52,8 @@ npm run api
 Labs 页面会优先连接 Local API。API 不可用时，页面回退到静态运行时模型；API 可用时，启动、停止、重置按钮会请求 Local API 并返回 dry-run 命令计划，不在前端直接执行 Docker 命令。
 
 学习进度会优先保存到 `data/progress.json`，Local API 不可用时保留浏览器 `localStorage` 回退。
+
+任务证据与复盘会优先保存到 `data/reports/`，Local API 不可用时保留浏览器 `localStorage` 暂存。报告内容用于本地学习复盘，不会发送到云端。
 
 Content Packs 页面会优先读取 Local API 的 Content Registry 报告，校验内容包 ID、引用完整性、运行能力和关联 Lab 安全审查。
 
