@@ -18,9 +18,16 @@ docker compose -p relum-next -f labs/sqli-basic/compose.yml down --volumes --rem
 http://127.0.0.1:18080/login
 ```
 
+登录绕过后用于影响范围验证的页面：
+
+```text
+http://127.0.0.1:18080/dashboard
+http://127.0.0.1:18080/admin/users
+```
+
 训练账号：
 
 - `alice` / `alice-password`
 - `bob` / `bob-password`
 
-管理员 Flag 保存在本地 seed 数据中，仅供本靶场校验使用。所有服务默认只绑定本机地址，禁止 host network、privileged 和 Docker socket 挂载。
+普通账号只能进入 Dashboard；通过字符型 SQL 注入绕过为 admin 后，才能进入 `/admin/users` 查看样例 users 表。管理员 Flag 保存在本地 seed 数据中，仅供本靶场校验使用。所有服务默认只绑定本机地址，禁止 host network、privileged 和 Docker socket 挂载。
