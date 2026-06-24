@@ -1,39 +1,31 @@
-import { buildAiRegistry } from './aiRegistry';
+import { requestLocalJson } from '../../shared/api/localApiClient';
 
-const DEFAULT_API_BASE = 'http://127.0.0.1:4174';
-
-function getApiBase() {
-  return import.meta.env.VITE_RELUM_LOCAL_API_URL || DEFAULT_API_BASE;
-}
-
-export function createStaticAiRegistryReport() {
+export function createUnavailableAiRegistryReport(reason = '本地服务未连接') {
   return {
-    connection: 'static-fallback',
+    connection: 'unavailable',
     generatedAt: null,
-    ...buildAiRegistry({}),
+    error: reason,
+    policy: {},
+    defaultProviderId: '',
+    providers: [],
+    summary: {
+      total: 0,
+      local: 0,
+      cloud: 0,
+      custom: 0,
+      configured: 0,
+    },
   };
 }
 
 export async function fetchAiRegistryReport() {
-  const response = await fetch(`${getApiBase()}/api/ai/providers`);
-
-  if (!response.ok) {
-    throw new Error(`本地服务返回 ${response.status}`);
-  }
-
-  return response.json();
+  return requestLocalJson('/api/ai/providers');
 }
 
 export async function requestAiProviderCheck(providerId) {
-  const response = await fetch(`${getApiBase()}/api/ai/providers/${providerId}/check`, {
+  return requestLocalJson(`/api/ai/providers/${providerId}/check`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ dryRun: true }),
   });
-
-  if (!response.ok) {
-    throw new Error(`本地服务返回 ${response.status}`);
-  }
-
-  return response.json();
 }

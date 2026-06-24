@@ -1,12 +1,18 @@
-import { challenges, lesson } from '../../content/built-in/catalog';
-import { createInitialProgress } from './progressModel';
+import { challenges } from '../../content/built-in/catalog';
+import { createInitialProgress, getSolvedChallengeCount, isLegacySeedProgress, normalizeClientProgressState, normalizeProgressState } from './progressModel';
 
 const STORAGE_KEY = 'relum-next-progress-v1';
 
 export function loadProgress() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    return raw ? { ...createInitialProgress(), ...JSON.parse(raw) } : createInitialProgress();
+    const parsed = raw ? JSON.parse(raw) : null;
+
+    if (isLegacySeedProgress(parsed)) {
+      return createInitialProgress();
+    }
+
+    return parsed ? normalizeClientProgressState(parsed) : createInitialProgress();
   } catch {
     return createInitialProgress();
   }
@@ -14,10 +20,6 @@ export function loadProgress() {
 
 export function saveProgress(progress) {
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-}
-
-function getTaskTitle(taskId) {
-  return lesson.tasks.find((task) => task.id === taskId)?.title || taskId;
 }
 
 function getChallengeTitle(challengeId) {
@@ -34,24 +36,15 @@ function getHintLabel(challengeId, hintId) {
 export function progressReducer(state, action) {
   switch (action.type) {
     case 'HYDRATE_PROGRESS':
+      if (isLegacySeedProgress(action.progress)) {
+        return createInitialProgress();
+      }
+
       return {
-        ...createInitialProgress(),
-        ...action.progress,
+        ...normalizeProgressState(action.progress),
       };
     case 'SELECT_TASK':
-      return { ...state, selectedTaskId: action.taskId };
-    case 'COMPLETE_TASK': {
-      const wasCompleted = state.taskStatus[action.taskId] === 'done';
-      return {
-        ...state,
-        taskStatus: { ...state.taskStatus, [action.taskId]: 'done' },
-        completedTasks: wasCompleted ? state.completedTasks : state.completedTasks + 1,
-        auditLog: [
-          { id: `audit-${Date.now()}`, type: 'TASK_COMPLETED', message: `完成任务：${getTaskTitle(action.taskId)}`, severity: 'info' },
-          ...state.auditLog,
-        ],
-      };
-    }
+      return normalizeProgressState({ ...state, selectedTaskId: action.taskId });
     case 'UNLOCK_HINT': {
       const existing = state.unlockedHints[action.challengeId] || [];
       if (existing.includes(action.hintId)) {
@@ -80,7 +73,7 @@ export function progressReducer(state, action) {
       const wasSolved = state.challengeStatus[action.submission.challengeId] === 'solved';
       const scoreDelta = action.submission.correct && wasSolved ? 0 : action.submission.scoreDelta;
 
-      return {
+      return normalizeProgressState({
         ...state,
         flagSubmissions: [{ ...action.submission, scoreDelta }, ...state.flagSubmissions].slice(0, 8),
         challengeStatus: {
@@ -97,7 +90,7 @@ export function progressReducer(state, action) {
           },
           ...state.auditLog,
         ],
-      };
+      });
     }
     default:
       return state;
@@ -105,17 +98,17 @@ export function progressReducer(state, action) {
 }
 
 export function getProgressSummary(progress) {
-  const solvedChallenges = Object.values(progress.challengeStatus).filter((status) => status === 'solved').length;
+  const solvedChallenges = getSolvedChallengeCount(progress);
   const attempts = progress.flagSubmissions.length;
   const correctAttempts = progress.flagSubmissions.filter((item) => item.correct).length;
 
   return {
-    completedTasks: progress.completedTasks,
-    totalTasks: lesson.tasks.length,
+    completedTasks: solvedChallenges,
+    totalTasks: challenges.length,
     solvedChallenges,
     totalChallenges: challenges.length,
     score: progress.score,
-    accuracy: attempts === 0 ? 78 : Math.round((correctAttempts / attempts) * 100),
-    pathProgress: Math.round((progress.completedTasks / lesson.tasks.length) * 100),
+    accuracy: attempts === 0 ? 0 : Math.round((correctAttempts / attempts) * 100),
+    pathProgress: Math.round((solvedChallenges / challenges.length) * 100),
   };
 }

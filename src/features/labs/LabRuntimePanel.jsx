@@ -2,10 +2,10 @@ import { Container, ExternalLink, ScrollText, Settings, TerminalSquare } from 'l
 import { useEffect, useState } from 'react';
 import { lab } from '../../content/built-in/catalog';
 import { Badge, ConnectionBadge } from '../../shared/components/Status';
-import { createStaticLabSnapshot, fetchLabRuntimeSnapshot } from './labRuntimeClient';
+import { createUnavailableLabSnapshot, fetchLabRuntimeSnapshot } from './labRuntimeClient';
 
 export function LabRuntimePanel({ compact = false, onOpenTerminal }) {
-  const [snapshot, setSnapshot] = useState(() => createStaticLabSnapshot(lab));
+  const [snapshot, setSnapshot] = useState(() => createUnavailableLabSnapshot(lab));
 
   useEffect(() => {
     let active = true;
@@ -15,7 +15,7 @@ export function LabRuntimePanel({ compact = false, onOpenTerminal }) {
         if (active) setSnapshot(nextSnapshot);
       })
       .catch(() => {
-        if (active) setSnapshot(createStaticLabSnapshot(lab));
+        if (active) setSnapshot(createUnavailableLabSnapshot(lab));
       });
 
     return () => {

@@ -18,7 +18,7 @@ export function AppShell({ activeView, onViewChange, progress, dispatchProgress 
         {activeView === 'labs' && <LabManager />}
         {activeView === 'cases' && <CaseBoard />}
         {activeView === 'content' && <ContentPackPage />}
-        {activeView === 'settings' && <SettingsPage progress={progress} />}
+        {activeView === 'settings' && <SettingsPage />}
       </main>
     </div>
   );

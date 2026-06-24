@@ -1,0 +1,22 @@
+{
+  "runtime": {
+    "dockerPath": "docker",
+    "composePath": "docker compose",
+    "defaultPortRange": "18080-18120",
+    "labNetworkPrefix": "relum-next",
+    "defaultCpuLimit": "1",
+    "defaultMemoryLimit": "512m"
+  },
+  "security": {
+    "allowPrivileged": false,
+    "allowHostNetwork": false,
+    "allowDockerSocketMount": false
+  },
+  "ai": {
+    "defaultProvider": "ollama",
+    "localFirst": true,
+    "redactBeforeSend": true,
+    "allowCloudSensitiveContext": false,
+    "maxContextTokens": 6000
+  }
+}

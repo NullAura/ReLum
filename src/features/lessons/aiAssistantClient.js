@@ -1,8 +1,4 @@
-const DEFAULT_API_BASE = 'http://127.0.0.1:4174';
-
-function getApiBase() {
-  return import.meta.env.VITE_RELUM_LOCAL_API_URL || DEFAULT_API_BASE;
-}
+import { requestLocalJson } from '../../shared/api/localApiClient';
 
 function createOfflineReply(message, context = {}) {
   const taskTitle = context.taskTitle || '当前任务';
@@ -27,17 +23,11 @@ function createOfflineReply(message, context = {}) {
 
 export async function requestAssistantReply({ message, context, providerId }) {
   try {
-    const response = await fetch(`${getApiBase()}/api/ai/chat`, {
+    return await requestLocalJson('/api/ai/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message, context, providerId }),
     });
-
-    if (!response.ok) {
-      throw new Error(`本地服务返回 ${response.status}`);
-    }
-
-    return response.json();
   } catch (error) {
     return {
       ...createOfflineReply(message, context),

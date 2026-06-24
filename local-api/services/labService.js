@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { labManifest } from '../../src/content/built-in/catalog.js';
 import { createLabRuntimeSnapshot, getComposeCommandPlan, LAB_ACTIONS } from '../../src/features/labs/labRuntime.js';
+import { getEffectiveLocalSettings } from './runtimeConfigService.js';
 
 const serviceDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(serviceDir, '..', '..');
@@ -20,17 +21,25 @@ function findLab(labId) {
   return lab;
 }
 
-function detectCommand(command, args) {
-  const result = spawnSync(command, args, { encoding: 'utf8' });
+function splitCommandLine(commandLine) {
+  return String(commandLine || '').trim().split(/\s+/).filter(Boolean);
+}
+
+function detectCommand(commandLine, args = []) {
+  const commandParts = splitCommandLine(commandLine);
+  const executable = commandParts[0] || commandLine;
+  const result = spawnSync(executable, [...commandParts.slice(1), ...args], { encoding: 'utf8' });
 
   if (result.error) {
     return {
+      command: commandLine,
       available: false,
       detail: result.error.code || result.error.message,
     };
   }
 
   return {
+    command: commandLine,
     available: result.status === 0,
     detail: (result.stdout || result.stderr || '').trim(),
   };
@@ -67,8 +76,10 @@ function normalizeServiceStatus(row) {
   return state || 'unknown';
 }
 
-function detectComposeProject(manifest) {
-  const result = spawnSync('docker', ['compose', '-p', manifest.project, '-f', manifest.composeFile, 'ps', '--format', 'json'], {
+function detectComposeProject(manifest, runtimeSettings) {
+  const plan = getComposeCommandPlan(manifest, 'start', runtimeSettings);
+  const composeArgs = plan.args.slice(0, -2);
+  const result = spawnSync(plan.executable, [...composeArgs, 'ps', '--format', 'json'], {
     cwd: projectRoot,
     encoding: 'utf8',
   });
@@ -128,9 +139,11 @@ function detectComposeProject(manifest) {
 }
 
 export function detectDockerEnvironment() {
+  const settings = getEffectiveLocalSettings();
+
   return {
-    docker: detectCommand('docker', ['--version']),
-    compose: detectCommand('docker', ['compose', 'version']),
+    docker: detectCommand(settings.runtime.dockerPath, ['--version']),
+    compose: detectCommand(settings.runtime.composePath, ['version']),
   };
 }
 
@@ -147,9 +160,10 @@ export function listLabs() {
 
 export function getLabRuntimeSnapshot(labId) {
   const lab = findLab(labId);
+  const settings = getEffectiveLocalSettings();
   const environment = detectDockerEnvironment();
   const composeProject = environment.docker.available && environment.compose.available
-    ? detectComposeProject(lab)
+    ? detectComposeProject(lab, settings.runtime)
     : { status: 'not-ready', detail: 'Docker or Compose is unavailable.', services: [], serviceStatuses: {} };
 
   return createLabRuntimeSnapshot(lab, {
@@ -159,6 +173,7 @@ export function getLabRuntimeSnapshot(labId) {
     status: composeProject.status,
     composeProject,
     serviceStatuses: composeProject.serviceStatuses,
+    runtimeSettings: settings.runtime,
   });
 }
 
@@ -172,7 +187,8 @@ export function planLabAction(labId, action) {
   }
 
   const snapshot = getLabRuntimeSnapshot(labId);
-  const plan = getComposeCommandPlan(lab, action);
+  const settings = getEffectiveLocalSettings();
+  const plan = getComposeCommandPlan(lab, action, settings.runtime);
   const blocked = snapshot.safetyReport.status === 'blocked';
 
   return {

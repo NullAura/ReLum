@@ -7,7 +7,7 @@ export function LearningSurface({ progress, dispatchProgress, compact = false })
     <div className={`learning-shell ${compact ? 'lesson-focused' : ''}`}>
       <LearningDirectory progress={progress} dispatchProgress={dispatchProgress} />
       <div className="learning-main">
-        <LessonWorkspace progress={progress} dispatchProgress={dispatchProgress} />
+        <LessonWorkspace progress={progress} />
       </div>
       <div className="learning-tools">
         <AssistRail progress={progress} dispatchProgress={dispatchProgress} />

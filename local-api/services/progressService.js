@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createInitialProgress } from '../../src/features/progress/progressModel.js';
+import { createInitialProgress, normalizeProgressState } from '../../src/features/progress/progressModel.js';
 
 const serviceDir = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(serviceDir, '..', '..');
@@ -18,21 +18,7 @@ function getProgressPath(dataDir) {
 }
 
 function normalizeProgress(progress) {
-  const initial = createInitialProgress();
-  const next = {
-    ...initial,
-    ...progress,
-    taskStatus: { ...initial.taskStatus, ...(progress?.taskStatus || {}) },
-    challengeStatus: { ...initial.challengeStatus, ...(progress?.challengeStatus || {}) },
-    unlockedHints: { ...initial.unlockedHints, ...(progress?.unlockedHints || {}) },
-    flagSubmissions: Array.isArray(progress?.flagSubmissions) ? progress.flagSubmissions.slice(0, 16) : initial.flagSubmissions,
-    auditLog: Array.isArray(progress?.auditLog) ? progress.auditLog.slice(0, 100) : initial.auditLog,
-  };
-
-  return {
-    ...next,
-    completedTasks: Object.values(next.taskStatus).filter((status) => status === 'done').length,
-  };
+  return normalizeProgressState(progress);
 }
 
 export async function loadProgressRecord(dataDir) {
@@ -87,6 +73,15 @@ export async function saveProgressRecord(progress, dataDir) {
       path: filePath,
     },
   };
+}
+
+export async function saveClientProgressRecord(progress, dataDir) {
+  const currentRecord = await loadProgressRecord(dataDir);
+
+  return saveProgressRecord({
+    ...currentRecord.progress,
+    selectedTaskId: progress?.selectedTaskId || currentRecord.progress.selectedTaskId,
+  }, dataDir);
 }
 
 export async function resetProgressRecord(dataDir) {

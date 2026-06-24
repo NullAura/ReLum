@@ -1,9 +1,6 @@
-const DEFAULT_API_BASE = 'http://127.0.0.1:4174';
-const STORAGE_KEY = 'relum-next-task-reports-v1';
+import { requestLocalJson } from '../../shared/api/localApiClient';
 
-function getApiBase() {
-  return import.meta.env.VITE_RELUM_LOCAL_API_URL || DEFAULT_API_BASE;
-}
+const STORAGE_KEY = 'relum-next-task-reports-v1';
 
 function readLocalReports() {
   try {
@@ -39,13 +36,7 @@ export async function fetchTaskReports(filter) {
     if (filter.lessonId) params.set('lessonId', filter.lessonId);
     if (filter.taskId) params.set('taskId', filter.taskId);
 
-    const response = await fetch(`${getApiBase()}/api/reports?${params.toString()}`);
-
-    if (!response.ok) {
-      throw new Error(`本地服务返回 ${response.status}`);
-    }
-
-    const result = await response.json();
+    const result = await requestLocalJson(`/api/reports?${params.toString()}`);
 
     return {
       source: 'local-api',
@@ -61,17 +52,11 @@ export async function fetchTaskReports(filter) {
 
 export async function submitTaskReport(payload) {
   try {
-    const response = await fetch(`${getApiBase()}/api/reports`, {
+    const result = await requestLocalJson('/api/reports', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
-
-    if (!response.ok) {
-      throw new Error(`本地服务返回 ${response.status}`);
-    }
-
-    const result = await response.json();
 
     return {
       source: 'local-api',

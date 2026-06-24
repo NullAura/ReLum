@@ -1,10 +1,5 @@
 import { validateFlagFormat } from './challengeRuntime';
-
-const DEFAULT_API_BASE = 'http://127.0.0.1:4174';
-
-function getApiBase() {
-  return import.meta.env.VITE_RELUM_LOCAL_API_URL || DEFAULT_API_BASE;
-}
+import { requestLocalJson } from '../../shared/api/localApiClient';
 
 export async function submitChallengeFlag(challenge, flag) {
   const localValidation = validateFlagFormat(flag);
@@ -17,17 +12,11 @@ export async function submitChallengeFlag(challenge, flag) {
   }
 
   try {
-    const response = await fetch(`${getApiBase()}${challenge.verifier.endpoint}`, {
+    const result = await requestLocalJson(challenge.verifier.endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ flag }),
     });
-
-    if (!response.ok) {
-      throw new Error(`本地服务返回 ${response.status}`);
-    }
-
-    const result = await response.json();
 
     return {
       source: 'local-api',
@@ -44,15 +33,9 @@ export async function submitChallengeFlag(challenge, flag) {
 }
 
 export async function requestHintUnlock(challengeId, hintId) {
-  const response = await fetch(`${getApiBase()}/api/challenges/${challengeId}/hints/${hintId}/unlock`, {
+  return requestLocalJson(`/api/challenges/${challengeId}/hints/${hintId}/unlock`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({}),
   });
-
-  if (!response.ok) {
-    throw new Error(`本地服务返回 ${response.status}`);
-  }
-
-  return response.json();
 }

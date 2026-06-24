@@ -7,8 +7,9 @@ import { chatWithAiAssistant, getAiRegistryReport, planAiProviderCheck, redactAi
 import { getLabRuntimeSnapshot, listLabs, planLabAction, runLabAction } from './services/labService.js';
 import { submitChallengeFlag, unlockChallengeHint, verifyChallengeSubmission } from './services/challengeService.js';
 import { getContentRegistryReport } from './services/contentRegistryService.js';
-import { loadProgressRecord, saveProgressRecord } from './services/progressService.js';
+import { loadProgressRecord, saveClientProgressRecord } from './services/progressService.js';
 import { createReportRecord, listReportRecords } from './services/reportService.js';
+import { getRuntimeConfigReport } from './services/runtimeConfigService.js';
 
 const labs = listLabs();
 assert.equal(labs.length, 1);
@@ -42,6 +43,12 @@ assert.equal(registryReport.connection, 'local-api');
 assert.equal(registryReport.activeReport.status, 'valid');
 assert.equal(registryReport.activeReport.summary.challengeCount, 3);
 assert.equal(registryReport.activeReport.checks.every((check) => check.pass || check.severity === 'warning'), true);
+
+const runtimeReport = await getRuntimeConfigReport();
+assert.equal(runtimeReport.connection, 'local-api');
+assert.equal(runtimeReport.storage.mode, 'local-filesystem');
+assert.equal(runtimeReport.storage.records.some((record) => record.id === 'progress' && record.mode === 'json-store'), true);
+assert.equal(runtimeReport.config.path.endsWith('relum.config.json'), true);
 
 const aiRegistry = getAiRegistryReport({
   RELUM_AI_OLLAMA_BASE_URL: 'http://127.0.0.1:11434',
@@ -88,25 +95,30 @@ assert.equal(mockReply.answer.includes('状态码'), true);
 const tempDir = await mkdtemp(join(tmpdir(), 'relum-progress-'));
 try {
   const initialRecord = await loadProgressRecord(tempDir);
-  assert.equal(initialRecord.progress.completedTasks, 2);
+  assert.equal(initialRecord.progress.completedTasks, 0);
+  assert.equal(initialRecord.progress.auditLog.length, 0);
 
-  const savedRecord = await saveProgressRecord({
+  const attemptedClientBypass = await saveClientProgressRecord({
     ...initialRecord.progress,
+    score: 999,
     taskStatus: {
       ...initialRecord.progress.taskStatus,
       scope: 'done',
     },
-    auditLog: [
-      { id: 'audit-test', type: 'TASK_COMPLETED', message: '完成任务 scope', severity: 'info' },
-      ...initialRecord.progress.auditLog,
-    ],
+    challengeStatus: {
+      ...initialRecord.progress.challengeStatus,
+      'challenge-sqli-character-login': 'solved',
+    },
   }, tempDir);
 
-  assert.equal(savedRecord.progress.completedTasks, 3);
+  assert.equal(attemptedClientBypass.progress.score, 0);
+  assert.equal(attemptedClientBypass.progress.taskStatus.scope, 'pending');
+  assert.equal(attemptedClientBypass.progress.challengeStatus['challenge-sqli-character-login'], 'available');
+  assert.equal(attemptedClientBypass.progress.completedTasks, 0);
 
   const reloadedRecord = await loadProgressRecord(tempDir);
-  assert.equal(reloadedRecord.progress.taskStatus.scope, 'done');
-  assert.equal(reloadedRecord.progress.completedTasks, 3);
+  assert.equal(reloadedRecord.progress.taskStatus.scope, 'pending');
+  assert.equal(reloadedRecord.progress.completedTasks, 0);
 
   const hintUnlock = await unlockChallengeHint('challenge-sqli-character-login', 'hint-2', tempDir);
   assert.equal(hintUnlock.unlocked, true);

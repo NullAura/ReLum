@@ -1,21 +1,25 @@
 import { BookOpen, CheckCircle2, Circle, LockKeyhole } from 'lucide-react';
-import { lesson, modules, paths } from '../../content/built-in/catalog';
+import { challenges, lesson, modules, paths } from '../../content/built-in/catalog';
+import { getSolvedChallengeCount } from '../progress/progressModel';
 import { Badge, StatusIcon } from '../../shared/components/Status';
 
 const activePath = paths[0];
 
 export function LearningDirectory({ progress, dispatchProgress }) {
+  const solvedChallenges = getSolvedChallengeCount(progress);
+  const pathProgress = Math.round((solvedChallenges / challenges.length) * 100);
+
   return (
     <aside className="learning-directory" aria-label="课程目录">
       <div className="directory-block">
         <span className="caption">当前路径</span>
         <h2>{activePath.titleZh}</h2>
         <div className="directory-progress">
-          <span>{progress.completedTasks} / {lesson.tasks.length} 任务</span>
-          <span>{activePath.completedModules} / {activePath.moduleCount} 模块</span>
+          <span>{solvedChallenges} / {challenges.length} 题目</span>
+          <span>{activePath.moduleCount} 模块</span>
         </div>
         <div className="meter" aria-hidden="true">
-          <span style={{ width: `${Math.round((progress.completedTasks / lesson.tasks.length) * 100)}%` }} />
+          <span style={{ width: `${pathProgress}%` }} />
         </div>
       </div>
 
@@ -32,7 +36,7 @@ export function LearningDirectory({ progress, dispatchProgress }) {
               </span>
               <span>
                 <strong>{module.title}</strong>
-                <small>{module.progress}</small>
+                <small>{module.id === 'injection' ? `${solvedChallenges} / ${challenges.length} Flag` : module.progress}</small>
               </span>
             </a>
           ))}

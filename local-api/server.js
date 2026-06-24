@@ -4,8 +4,9 @@ import { chatWithAiAssistant, getAiRegistryReport, planAiProviderCheck } from '.
 import { listLabs, getLabRuntimeSnapshot, runLabAction } from './services/labService.js';
 import { submitChallengeFlag, unlockChallengeHint } from './services/challengeService.js';
 import { getContentPackReport, getContentRegistryReport } from './services/contentRegistryService.js';
-import { loadProgressRecord, resetProgressRecord, saveProgressRecord } from './services/progressService.js';
+import { loadProgressRecord, resetProgressRecord, saveClientProgressRecord } from './services/progressService.js';
 import { createReportRecord, getReportStorageInfo, listReportRecords } from './services/reportService.js';
+import { getRuntimeConfigReport } from './services/runtimeConfigService.js';
 
 const port = Number(process.env.RELUM_LOCAL_API_PORT || 4174);
 
@@ -45,6 +46,11 @@ async function handleRequest(request, response) {
       service: 'relum-local-api',
       version: '0.1.0',
     });
+    return;
+  }
+
+  if (request.method === 'GET' && url.pathname === '/api/runtime') {
+    sendJson(response, 200, await getRuntimeConfigReport());
     return;
   }
 
@@ -132,7 +138,7 @@ async function handleRequest(request, response) {
 
   if (request.method === 'PUT' && url.pathname === '/api/progress') {
     const body = await readBody(request);
-    sendJson(response, 200, await saveProgressRecord(body.progress || body));
+    sendJson(response, 200, await saveClientProgressRecord(body.progress || body));
     return;
   }
 

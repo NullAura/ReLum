@@ -25,7 +25,7 @@ export function ConnectionBadge({ connection }) {
 
   return (
     <Badge tone={connected ? 'lime' : 'amber'}>
-      {connected ? '本地服务已连接' : '离线预览'}
+      {connected ? '本地服务已连接' : '本地服务未连接'}
     </Badge>
   );
 }

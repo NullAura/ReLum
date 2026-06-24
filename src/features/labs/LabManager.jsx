@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { labManifest } from '../../content/built-in/catalog';
 import { Badge, ConnectionBadge } from '../../shared/components/Status';
 import { getSeverityTone } from './labRuntime';
-import { createStaticLabSnapshot, fetchLabRuntimeSnapshot, requestLabAction } from './labRuntimeClient';
+import { createUnavailableLabSnapshot, fetchLabRuntimeSnapshot, requestLabAction } from './labRuntimeClient';
 
 const actionOptions = [
   { id: 'start', label: '启动', icon: Play },
@@ -18,7 +18,7 @@ const safetyStatusLabels = {
 };
 
 export function LabManager() {
-  const [snapshot, setSnapshot] = useState(() => createStaticLabSnapshot(labManifest));
+  const [snapshot, setSnapshot] = useState(() => createUnavailableLabSnapshot(labManifest));
   const [actionResult, setActionResult] = useState(null);
   const [runtimeError, setRuntimeError] = useState('');
   const report = snapshot.safetyReport;
@@ -34,7 +34,7 @@ export function LabManager() {
       })
       .catch((error) => {
         if (!active) return;
-        setSnapshot(createStaticLabSnapshot(labManifest));
+        setSnapshot(createUnavailableLabSnapshot(labManifest, error.message));
         setRuntimeError(error.message);
       });
 
@@ -53,7 +53,7 @@ async function handleAction(action) {
         action,
         dryRun: true,
         executed: false,
-        reason: '本地服务未连接，当前只显示静态操作计划。',
+        reason: '本地服务未连接，未执行本次操作。',
         plan: snapshot.commandPlans[action],
       });
       setRuntimeError(error.message);

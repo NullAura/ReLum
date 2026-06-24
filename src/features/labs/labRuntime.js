@@ -1,5 +1,9 @@
 export const LAB_ACTIONS = ['start', 'stop', 'reset', 'logs'];
 
+function splitCommandLine(commandLine) {
+  return String(commandLine || '').trim().split(/\s+/).filter(Boolean);
+}
+
 export function analyzeLabManifest(manifest) {
   const findings = [];
 
@@ -72,7 +76,7 @@ export function getSeverityTone(severity) {
   return 'lime';
 }
 
-export function getComposeCommandPlan(manifest, action) {
+export function getComposeCommandPlan(manifest, action, runtimeSettings = {}) {
   const actionArgs = {
     start: ['up', '-d'],
     stop: ['stop'],
@@ -84,21 +88,24 @@ export function getComposeCommandPlan(manifest, action) {
     throw new Error(`Unsupported lab action: ${action}`);
   }
 
-  const args = ['compose', '-p', manifest.project, '-f', manifest.composeFile, ...actionArgs];
+  const composeParts = splitCommandLine(runtimeSettings.composePath || 'docker compose');
+  const executable = composeParts[0] || runtimeSettings.dockerPath || 'docker';
+  const composeArgs = composeParts.length > 1 ? composeParts.slice(1) : ['compose'];
+  const args = [...composeArgs, '-p', manifest.project, '-f', manifest.composeFile, ...actionArgs];
 
   return {
     action,
-    executable: 'docker',
+    executable,
     args,
-    display: ['docker', ...args].join(' '),
+    display: [executable, ...args].join(' '),
     composeFile: manifest.composeFile,
     cwd: '.',
   };
 }
 
-export function createLabCommandPlans(manifest) {
+export function createLabCommandPlans(manifest, runtimeSettings = {}) {
   return Object.fromEntries(
-    LAB_ACTIONS.map((action) => [action, getComposeCommandPlan(manifest, action)]),
+    LAB_ACTIONS.map((action) => [action, getComposeCommandPlan(manifest, action, runtimeSettings)]),
   );
 }
 
@@ -107,15 +114,15 @@ export function createLabRuntimeSnapshot(manifest, options = {}) {
   const docker = options.docker || { available: false, detail: '本地服务未连接' };
   const compose = options.compose || { available: false, detail: '本地服务未连接' };
   const serviceStatuses = options.serviceStatuses || {};
-  const status = options.status || (docker.available && compose.available ? manifest.status : 'not-ready');
+  const status = options.status || 'not-ready';
 
   return {
     id: manifest.id,
     title: manifest.title,
     runtime: manifest.runtime,
     status,
-    uptime: status === 'healthy' ? manifest.uptime : '00:00:00',
-    connection: options.connection || 'static-fallback',
+    uptime: status === 'healthy' ? options.uptime || 'not-tracked' : 'not-running',
+    connection: options.connection || 'unavailable',
     generatedAt: options.generatedAt || new Date().toISOString(),
     docker,
     compose,
@@ -123,7 +130,7 @@ export function createLabRuntimeSnapshot(manifest, options = {}) {
     install: manifest.install,
     services: manifest.services.map((service) => ({
       ...service,
-      status: serviceStatuses[service.name]?.status || (status === 'healthy' ? service.status : 'unknown'),
+      status: serviceStatuses[service.name]?.status || 'unknown',
       bind: manifest.ports.find((port) => port.service === service.name)?.bind,
     })),
     healthChecks: manifest.healthChecks.map((check) => ({
@@ -132,6 +139,6 @@ export function createLabRuntimeSnapshot(manifest, options = {}) {
     })),
     reset: manifest.reset,
     safetyReport,
-    commandPlans: createLabCommandPlans(manifest),
+    commandPlans: createLabCommandPlans(manifest, options.runtimeSettings),
   };
 }

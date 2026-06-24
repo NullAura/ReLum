@@ -1,10 +1,10 @@
-import { Bot, Cpu, History, PlugZap, ShieldCheck } from 'lucide-react';
+import { Bot, Cpu, Database, History, PlugZap, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { labManifest, lesson } from '../../content/built-in/catalog';
 import { Badge, ConnectionBadge } from '../../shared/components/Status';
-import { aiSettings, runtimeSettings } from './settingsModel';
-import { createStaticAuditReport, fetchAuditReport } from './auditClient';
-import { createStaticAiRegistryReport, fetchAiRegistryReport, requestAiProviderCheck } from './aiRegistryClient';
+import { createUnavailableAuditReport, fetchAuditReport } from './auditClient';
+import { createUnavailableAiRegistryReport, fetchAiRegistryReport, requestAiProviderCheck } from './aiRegistryClient';
+import { createUnavailableRuntimeReport, fetchRuntimeConfigReport } from './runtimeConfigClient';
 
 const providerKindLabels = {
   local: '本地',
@@ -19,7 +19,7 @@ const providerStatusLabels = {
 };
 
 const auditTypeLabels = {
-  TASK_COMPLETED: '任务完成',
+  TASK_COMPLETED: '旧任务记录',
   HINT_UNLOCKED: '提示解锁',
   FLAG_SUBMITTED: 'Flag 提交',
   LAB_STARTED: '靶场启动',
@@ -42,7 +42,7 @@ function getAuditMessage(event) {
   if (event.type === 'TASK_COMPLETED') {
     const taskId = event.message.match(/^完成任务\s+(.+)$/)?.[1];
     const taskTitle = lesson.tasks.find((task) => task.id === taskId)?.title;
-    return taskTitle ? `完成任务：${taskTitle}` : event.message;
+    return taskTitle ? `旧记录：${taskTitle}` : event.message;
   }
 
   if (event.type === 'HINT_UNLOCKED') {
@@ -56,11 +56,55 @@ function getAuditMessage(event) {
   return event.message;
 }
 
-export function SettingsPage({ progress }) {
-  const [aiRegistry, setAiRegistry] = useState(() => createStaticAiRegistryReport());
-  const [auditReport, setAuditReport] = useState(() => createStaticAuditReport(progress.auditLog));
+function formatBoolean(value) {
+  if (typeof value !== 'boolean') return '未读取';
+  return value ? '开启' : '关闭';
+}
+
+function formatBytes(value) {
+  if (!Number.isFinite(value)) return '0 B';
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+  return `${(value / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function formatDate(value) {
+  if (!value) return '未创建';
+  return new Date(value).toLocaleString('zh-CN');
+}
+
+function getStorageTone(record) {
+  if (!record.exists) return 'amber';
+  return 'lime';
+}
+
+export function SettingsPage() {
+  const [runtimeReport, setRuntimeReport] = useState(() => createUnavailableRuntimeReport());
+  const [aiRegistry, setAiRegistry] = useState(() => createUnavailableAiRegistryReport());
+  const [auditReport, setAuditReport] = useState(() => createUnavailableAuditReport());
   const [aiError, setAiError] = useState('');
+  const [runtimeError, setRuntimeError] = useState('');
   const [providerCheck, setProviderCheck] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+
+    fetchRuntimeConfigReport()
+      .then((report) => {
+        if (!active) return;
+        setRuntimeReport(report);
+        setRuntimeError('');
+      })
+      .catch((error) => {
+        if (!active) return;
+        setRuntimeReport(createUnavailableRuntimeReport(error.message));
+        setRuntimeError(error.message);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -73,7 +117,7 @@ export function SettingsPage({ progress }) {
       })
       .catch((error) => {
         if (!active) return;
-        setAiRegistry(createStaticAiRegistryReport());
+        setAiRegistry(createUnavailableAiRegistryReport(error.message));
         setAiError(error.message);
       });
 
@@ -90,15 +134,15 @@ export function SettingsPage({ progress }) {
         if (!active) return;
         setAuditReport(report);
       })
-      .catch(() => {
+      .catch((error) => {
         if (!active) return;
-        setAuditReport(createStaticAuditReport(progress.auditLog));
+        setAuditReport(createUnavailableAuditReport(error.message));
       });
 
     return () => {
       active = false;
     };
-  }, [progress.auditLog]);
+  }, []);
 
   async function handleProviderCheck(providerId) {
     try {
@@ -115,13 +159,21 @@ export function SettingsPage({ progress }) {
     }
   }
 
+  const runtime = runtimeReport.runtime;
+  const runtimeSettings = runtimeReport.config.effective.runtime || {};
+  const aiSettings = runtimeReport.ai || {};
+  const securitySettings = runtimeReport.security || {};
+  const configRecord = runtimeReport.config;
+
   return (
     <section className="view-page">
       <div className="panel panel-pad">
         <div className="panel-header">
           <h2 className="section-title">设置</h2>
           <div className="lesson-meta compact-meta">
+            <ConnectionBadge connection={runtimeReport.connection} />
             <ConnectionBadge connection={aiRegistry.connection} />
+            {runtimeError && <Badge tone="amber">运行时未连接</Badge>}
             {aiError && <Badge tone="amber">模型服务未连接</Badge>}
           </div>
         </div>
@@ -129,36 +181,86 @@ export function SettingsPage({ progress }) {
         <div className="board-grid">
           <section className="board-card">
             <h3><Cpu size={16} /> 运行时</h3>
-            <p>Docker: {runtimeSettings.dockerPath}</p>
-            <p>Compose: {runtimeSettings.composePath}</p>
-            <p>端口范围：{runtimeSettings.defaultPortRange}</p>
+            <p>Docker: {runtime.docker.resolvedPath || runtime.docker.command || '未检测'}</p>
+            <p>Compose: {runtime.compose.command || '未检测'}</p>
+            <p>端口范围：{runtime.portRange || runtimeSettings.defaultPortRange || '未读取'}</p>
             <div className="lesson-meta">
-              <Badge>{runtimeSettings.defaultCpuLimit} CPU</Badge>
-              <Badge>{runtimeSettings.defaultMemoryLimit}</Badge>
+              <Badge tone={runtime.docker.available ? 'lime' : 'amber'}>
+                Docker {runtime.docker.available ? '可用' : '不可用'}
+              </Badge>
+              <Badge tone={runtime.compose.available ? 'lime' : 'amber'}>
+                Compose {runtime.compose.available ? '可用' : '不可用'}
+              </Badge>
+              <Badge>{runtime.resourceLimits?.cpu || runtimeSettings.defaultCpuLimit || '-'} CPU</Badge>
+              <Badge>{runtime.resourceLimits?.memory || runtimeSettings.defaultMemoryLimit || '-'}</Badge>
             </div>
           </section>
 
           <section className="board-card">
             <h3><Bot size={16} /> AI 助手</h3>
-            <p>默认模型：{aiRegistry.defaultProviderId}</p>
-            <p>本地优先：{aiSettings.localFirst ? '开启' : '关闭'}</p>
-            <p>发送前脱敏：{aiSettings.redactBeforeSend ? '开启' : '关闭'}</p>
+            <p>默认接入：{aiSettings.defaultProvider || aiRegistry.defaultProviderId || '未读取'}</p>
+            <p>本地优先：{formatBoolean(aiSettings.localFirst)}</p>
+            <p>发送前脱敏：{formatBoolean(aiSettings.redactBeforeSend)}</p>
             <div className="lesson-meta">
-              <Badge tone="lime">本地优先</Badge>
-              <Badge>{aiSettings.maxContextTokens} tokens</Badge>
+              <Badge tone={aiSettings.localFirst ? 'lime' : 'amber'}>{aiSettings.localFirst ? '本地优先' : '未启用本地优先'}</Badge>
+              <Badge>{aiSettings.maxContextTokens || '-'} tokens</Badge>
               <Badge>{aiRegistry.summary.total} 个接入项</Badge>
             </div>
           </section>
 
           <section className="board-card">
             <h3><ShieldCheck size={16} /> 安全策略</h3>
-            <p>特权容器：{runtimeSettings.allowPrivileged ? '允许' : '禁止'}</p>
-            <p>主机网络：{runtimeSettings.allowHostNetwork ? '允许' : '禁止'}</p>
-            <p>Docker socket：{runtimeSettings.allowDockerSocketMount ? '允许' : '禁止'}</p>
+            <p>特权容器：{securitySettings.allowPrivileged ? '允许' : '禁止'}</p>
+            <p>主机网络：{securitySettings.allowHostNetwork ? '允许' : '禁止'}</p>
+            <p>Docker socket：{securitySettings.allowDockerSocketMount ? '允许' : '禁止'}</p>
             <div className="lesson-meta">
-              <Badge tone="lime">默认隔离</Badge>
+              <Badge tone={!securitySettings.allowPrivileged && !securitySettings.allowHostNetwork && !securitySettings.allowDockerSocketMount ? 'lime' : 'amber'}>
+                {!securitySettings.allowPrivileged && !securitySettings.allowHostNetwork && !securitySettings.allowDockerSocketMount ? '隔离开启' : '需复核'}
+              </Badge>
             </div>
           </section>
+        </div>
+
+        <div className="mini-panel">
+          <div className="panel-header">
+            <h3><Database size={17} /> 本机配置与存储</h3>
+            <div className="lesson-meta compact-meta">
+              <Badge>{runtimeReport.storage.mode}</Badge>
+              <Badge>{configRecord.source}</Badge>
+            </div>
+          </div>
+          <div className="command-grid">
+            <div>
+              <span className="caption">配置文件</span>
+              <code className="command-preview">{configRecord.path || '本地 API 未连接'}</code>
+              <p className="ai-copy">
+                {configRecord.exists
+                  ? `已读取，更新时间 ${formatDate(configRecord.updatedAt)}`
+                  : configRecord.error || '未创建配置文件，当前使用默认值和环境变量。'}
+              </p>
+            </div>
+            <div>
+              <span className="caption">Local API</span>
+              <code className="command-preview">
+                {runtimeReport.localApi.pid ? `pid ${runtimeReport.localApi.pid} · ${runtimeReport.localApi.node}` : '未连接'}
+              </code>
+              <p className="ai-copy">{runtimeReport.localApi.dataDir || '无法读取数据目录。'}</p>
+            </div>
+          </div>
+          <div className="review-list" style={{ marginTop: 12 }}>
+            {runtimeReport.storage.records.map((record) => (
+              <div className="review-row compact" key={record.id}>
+                <Badge tone={getStorageTone(record)}>{record.mode}</Badge>
+                <span>
+                  {record.label}
+                  <small>{record.path} · {record.exists ? `${record.fileCount} 文件 / ${formatBytes(record.byteSize)} / ${formatDate(record.updatedAt)}` : '未创建'}</small>
+                </span>
+              </div>
+            ))}
+            {!runtimeReport.storage.records.length && (
+              <p className="ai-copy">本地 API 未连接，无法读取磁盘存储记录。</p>
+            )}
+          </div>
         </div>
 
         <div className="mini-panel">
@@ -197,6 +299,9 @@ export function SettingsPage({ progress }) {
               </article>
             ))}
           </div>
+          {!aiRegistry.providers.length && (
+            <p className="ai-copy">本地 API 未连接，无法读取 AI Provider 注册表和环境变量配置状态。</p>
+          )}
           {providerCheck && (
             <div className="command-grid" style={{ marginTop: 12 }}>
               <div>

@@ -115,6 +115,16 @@ export const aiSafetyPolicy = {
   ],
 };
 
+export function createAiSafetyPolicy(settings = aiSettings) {
+  return {
+    localFirst: settings.localFirst,
+    redactBeforeSend: settings.redactBeforeSend,
+    allowCloudSensitiveContext: settings.allowCloudSensitiveContext,
+    maxContextTokens: settings.maxContextTokens,
+    redactionRules: aiSafetyPolicy.redactionRules,
+  };
+}
+
 export function resolveProvider(provider, env = {}) {
   const baseUrl = env[provider.env] || provider.baseUrl;
   const hasSecret = provider.secretEnv ? Boolean(env[provider.secretEnv]) : true;
@@ -135,7 +145,7 @@ export function resolveProvider(provider, env = {}) {
   };
 }
 
-export function buildAiRegistry(env = {}) {
+export function buildAiRegistry(env = {}, settings = aiSettings) {
   const providers = aiProviderCatalog.map((provider) => resolveProvider(provider, env));
   const localProviders = providers.filter((provider) => provider.kind === 'local');
   const cloudProviders = providers.filter((provider) => provider.kind === 'cloud');
@@ -143,8 +153,8 @@ export function buildAiRegistry(env = {}) {
   const configuredProviders = providers.filter((provider) => provider.status === 'configured');
 
   return {
-    policy: aiSafetyPolicy,
-    defaultProviderId: aiSettings.defaultProvider,
+    policy: createAiSafetyPolicy(settings),
+    defaultProviderId: settings.defaultProvider,
     providers,
     summary: {
       total: providers.length,

@@ -126,23 +126,26 @@ Adapter 不允许 UI 直接拼接 shell 命令；所有命令必须由 Local API
 
 ## 6. 数据存储
 
-第一阶段可使用 JSON 文件或浏览器本地存储模拟，正式本地版应迁移到 Local API 管理的数据目录。
+第一阶段使用 Local API 管理的数据目录，浏览器本地存储只作为 API 不可用时的临时暂存，不作为设置页、审计页或内容包安装状态的数据来源。
 
 建议存储：
 
 - `progress.json`：任务状态、Challenge 状态、提示解锁、得分。
 - `audit.log`：启动、停止、重置、Flag 提交、提示解锁、安全阻断。
 - `reports/`：用户复盘、证据、截图路径和修复记录。
-- `settings.json`：Docker 路径、端口范围、AI Provider、安全策略。
+- `relum.config.json`：Docker 路径、端口范围、AI Provider、安全策略；不存在时由 Local API 明确报告默认值和环境变量来源。
 
 存储约束：
 
 - 用户学习数据必须默认留在本机。
 - 重置 Lab 不能删除学习进度和报告。
 - 进度导入导出必须使用版本化 schema。
-- 第一阶段 Local API 使用 `data/progress.json` 保存进度记录；前端只保留 `localStorage` 作为 API 不可用时的回退。
+- 第一阶段 Local API 使用 `data/progress.json` 保存进度记录；前端只保留 `localStorage` 作为 API 不可用时的临时 UI 状态回退，并且不得信任其中的 solved、done、score。
 - 第一阶段 Local API 使用 `data/reports/` 保存任务证据与复盘记录；前端只提交报告内容和展示最近记录，API 不可用时保留浏览器本地暂存。
-- 第一阶段 Hint 解锁和 Flag 计分由 Local API 更新 `progress.json`，前端只消费返回的进度快照；API 不可用时才使用浏览器回退。
+- 第一阶段 Hint 解锁和 Flag 计分由 Local API 更新 `progress.json`，前端只消费返回的进度快照；题目完成、分数和 solved 状态只能由 Flag 校验接口写入。
+- `PUT /api/progress` 只允许保存当前选中任务等 UI 状态，不能接受客户端传入的 done、solved、score 或审计完成事件。
+- 设置页必须通过 `/api/runtime` 展示真实运行时和存储快照，包括 Docker/Compose 探测结果、配置文件路径、数据目录、`progress.json`、`audit.log` 和 `reports/` 的存在状态、大小、更新时间。
+- 审计日志只从 Local API 的 `data/audit.log` 读取；API 不可用时显示不可用，不使用进度记录伪造审计流。
 
 ## 7. 内容包架构
 
@@ -169,7 +172,7 @@ content-pack/
 5. 生成安装预览。
 6. 用户确认后写入本地内容目录。
 
-第一阶段 Local API 提供内置 Content Registry 报告端点，用于校验内容包引用完整性、运行能力和关联 Lab 安全审查；前端只展示该报告并保留静态回退。
+第一阶段 Local API 提供内置 Content Registry 报告端点，用于校验内容包引用完整性、运行能力和关联 Lab 安全审查；前端只展示该报告，API 不可用时显示不可用，不保留静态安装结果回退。
 
 ## 8. 前端边界
 
@@ -194,7 +197,7 @@ content-pack/
 - `src/features/lessons/`：只处理 Lesson 内容、任务清单和任务教程结构，不关心全局导航。
 - `src/features/labs/`：只处理 Lab 运行时状态、操作计划和 Manifest 安全审查展示。
 - `src/features/challenges/`：只处理 Challenge 状态、提示、Flag 提交和校验反馈。
-- `src/features/settings/`：只处理 Docker、AI Provider、安全策略和审计相关配置展示；审计事件优先从 Local API 的 `data/audit.log` 读取，API 不可用时使用前端进度审计回退。
+- `src/features/settings/`：只处理 Docker、AI Provider、安全策略、真实本机配置和审计相关展示；运行时和存储模式来自 `/api/runtime`，审计事件只从 Local API 的 `data/audit.log` 读取，API 不可用时显示不可用。
 
 ## 9. 安全架构
 

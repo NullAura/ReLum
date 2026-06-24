@@ -1,11 +1,11 @@
-import { CheckCircle2, Clock3, FileCheck2, Lightbulb } from 'lucide-react';
+import { Clock3, FileCheck2, Lightbulb } from 'lucide-react';
 import { useMemo } from 'react';
 import { lesson } from '../../content/built-in/catalog';
 import { Badge } from '../../shared/components/Status';
 import { TaskGuide } from './TaskGuide';
 import { TaskReportPanel } from './TaskReportPanel';
 
-export function LessonWorkspace({ progress, dispatchProgress }) {
+export function LessonWorkspace({ progress }) {
   const activeTaskId = progress.selectedTaskId;
   const activeTask = useMemo(
     () => lesson.tasks.find((task) => task.id === activeTaskId) || lesson.tasks[0],
@@ -39,16 +39,7 @@ export function LessonWorkspace({ progress, dispatchProgress }) {
 
       <section className="task-reading report-reading" aria-label="任务证据与报告">
         <TaskReportPanel lessonId={lesson.id} task={activeTask} />
-        {progress.taskStatus[activeTask.id] !== 'done' && (
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={() => dispatchProgress({ type: 'COMPLETE_TASK', taskId: activeTask.id })}
-          >
-            <CheckCircle2 size={15} aria-hidden="true" />
-            标记任务完成
-          </button>
-        )}
+        <p className="ai-copy">题目完成只以右侧 Challenge 的 Flag 本地校验正确为准；证据和复盘只作为学习记录保存。</p>
       </section>
     </article>
   );

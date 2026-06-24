@@ -44,22 +44,32 @@ npm run dev -- --host 127.0.0.1 --port 5173
 npm run api
 ```
 
+可选本机配置：
+
+```bash
+cp relum.config.example.json relum.config.json
+```
+
+`relum.config.json` 默认不提交到 git。Local API 会读取该文件和 `RELUM_*` 环境变量，并在 Settings 页面展示实际来源。
+
 默认地址：
 
 - 前端：`http://127.0.0.1:5173`
 - Local API：`http://127.0.0.1:4174`
 
-Labs 页面会优先连接 Local API。API 不可用时，页面回退到静态运行时模型；API 可用时，启动、停止、重置和日志按钮会请求 Local API，由 Local API 执行固定的 Docker Compose 操作，不在前端直接拼接或执行 Docker 命令。
+Labs 页面会优先连接 Local API。API 不可用时，页面显示“本地服务未连接”，不再使用静态运行时结果冒充真实状态；API 可用时，启动、停止、重置和日志按钮会请求 Local API，由 Local API 执行固定的 Docker Compose 操作，不在前端直接拼接或执行 Docker 命令。
 
-学习进度会优先保存到 `data/progress.json`，Local API 不可用时保留浏览器 `localStorage` 回退。
+学习进度会优先保存到 `data/progress.json`，Local API 不可用时保留浏览器 `localStorage` 回退；初始进度从 0 开始，旧版示例种子不会再作为真实学习记录展示。
+
+所有题目完成状态都以本地 Flag 校验正确作为唯一标准。前端不提供手动完成按钮，`PUT /api/progress` 也不会接受客户端写入的 `done`、`solved` 或分数。
 
 任务证据与复盘会优先保存到 `data/reports/`，Local API 不可用时保留浏览器 `localStorage` 暂存。报告内容用于本地学习复盘，不会发送到云端。
 
-本地 API 会把靶场操作计划、Flag 校验、Hint 解锁、复盘保存、AI Provider 检查和 AI 助教响应记录到 `data/audit.log`。Settings 页面优先读取该本机审计日志，API 不可用时回退到浏览器进度里的审计记录。
+本地 API 会把靶场操作计划、Flag 校验、Hint 解锁、复盘保存、AI Provider 检查和 AI 助教响应记录到 `data/audit.log`。Settings 页面只读取该本机审计日志；API 不可用时显示不可用状态，不把浏览器进度记录伪装成审计日志。
 
-Content Packs 页面会优先读取 Local API 的 Content Registry 报告，校验内容包 ID、引用完整性、运行能力和关联 Lab 安全审查。
+Content Packs 页面会读取 Local API 的 Content Registry 报告，校验内容包 ID、引用完整性、运行能力和关联 Lab 安全审查；API 不可用时不展示静态安装结果。
 
-Settings 页面会优先读取 Local API 的 AI Provider Registry，支持本地 Ollama、LM Studio、自定义 OpenAI-compatible endpoint 以及常见云端 Provider 的配置状态展示；密钥只通过环境变量存在于本地 API 进程。学习页 AI 助教通过 Local API 的 AI Gateway 发送脱敏后的课程上下文；Provider 未配置、不可达或本地 API 断开时，会回退到本地学习提示，不向云端发送内容。
+Settings 页面会读取 Local API 的 `/api/runtime`、AI Provider Registry 和审计日志，展示真实 Docker/Compose 探测结果、`relum.config.json` 状态、环境变量来源、数据目录和本机存储文件统计。AI 支持本地 Ollama、LM Studio、自定义 OpenAI-compatible endpoint 以及常见云端 Provider 的配置状态展示；密钥只通过环境变量存在于本地 API 进程。学习页 AI 助教通过 Local API 的 AI Gateway 发送脱敏后的课程上下文；Provider 未配置、不可达或本地 API 断开时，会回退到本地学习提示，不向云端发送内容。
 
 ## 验证
 

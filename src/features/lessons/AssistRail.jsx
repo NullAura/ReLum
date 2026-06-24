@@ -114,8 +114,8 @@ export function AssistRail({ progress, dispatchProgress }) {
       {activePanel === 'lab' && <LabRuntimePanel compact onOpenTerminal={() => setTerminalOpen((value) => !value)} />}
       {activePanel === 'lab' && terminalOpen && (
         <div className="mini-panel">
-          <h3>内置终端</h3>
-          <code>$ docker compose ps<br />web healthy 0.0.0.0:8080-&gt;80/tcp</code>
+          <h3>运行记录</h3>
+          <p className="ai-copy">日志和容器状态由本地 API 读取；请在靶场页执行日志操作后查看真实输出。</p>
         </div>
       )}
 

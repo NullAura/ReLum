@@ -1,4 +1,5 @@
 import { buildAiRegistry } from '../../src/features/settings/aiRegistry.js';
+import { getEffectiveLocalSettings } from './runtimeConfigService.js';
 
 const DEFAULT_MODELS = {
   ollama: 'llama3.1',
@@ -28,7 +29,8 @@ function sanitizeProvider(provider) {
 }
 
 export function getAiRegistryReport(env = process.env) {
-  const registry = buildAiRegistry(env);
+  const settings = getEffectiveLocalSettings(env);
+  const registry = buildAiRegistry(env, settings.ai);
 
   return {
     connection: 'local-api',
@@ -274,8 +276,9 @@ async function requestProviderChat({ provider, model, messages, apiKey, fetchImp
 export async function chatWithAiAssistant(body = {}, options = {}) {
   const env = options.env || process.env;
   const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const settings = getEffectiveLocalSettings(env);
   const registry = getAiRegistryReport(env);
-  const providerId = body.providerId || env.RELUM_AI_DEFAULT_PROVIDER || registry.defaultProviderId;
+  const providerId = body.providerId || settings.ai.defaultProvider || registry.defaultProviderId;
   const provider = registry.providers.find((item) => item.id === providerId);
 
   if (!provider) {

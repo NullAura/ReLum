@@ -1,7 +1,7 @@
 import { Boxes, CheckCircle2, FileCheck2, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Badge, ConnectionBadge } from '../../shared/components/Status';
-import { createStaticContentRegistryReport, fetchContentRegistryReport } from './contentRegistryClient';
+import { createUnavailableContentRegistryReport, fetchContentRegistryReport } from './contentRegistryClient';
 
 const packStatusLabels = {
   valid: '可安装',
@@ -9,7 +9,7 @@ const packStatusLabels = {
 };
 
 export function ContentPackPage() {
-  const [registryReport, setRegistryReport] = useState(() => createStaticContentRegistryReport());
+  const [registryReport, setRegistryReport] = useState(() => createUnavailableContentRegistryReport());
   const [registryError, setRegistryError] = useState('');
   const report = registryReport.activeReport;
 
@@ -24,7 +24,7 @@ export function ContentPackPage() {
       })
       .catch((error) => {
         if (!active) return;
-        setRegistryReport(createStaticContentRegistryReport());
+        setRegistryReport(createUnavailableContentRegistryReport(error.message));
         setRegistryError(error.message);
       });
 
@@ -44,7 +44,13 @@ export function ContentPackPage() {
           </div>
         </div>
 
-        <div className="two-column-section">
+        {!report && (
+          <div className="mini-panel">
+            <p className="ai-copy">本地 API 未连接，无法读取内容包安装记录和校验结果。</p>
+          </div>
+        )}
+
+        {report && <div className="two-column-section">
           <div className="mini-panel">
             <h3><FileCheck2 size={17} aria-hidden="true" /> {report.pack.name}</h3>
             <p className="ai-copy">{report.pack.description}</p>
@@ -75,9 +81,9 @@ export function ContentPackPage() {
               ))}
             </div>
           </div>
-        </div>
+        </div>}
 
-        <div className="mini-panel">
+        {report && <div className="mini-panel">
           <h3>已安装内容</h3>
           <div className="board-grid">
             {registryReport.packs.map((pack) => (
@@ -92,9 +98,9 @@ export function ContentPackPage() {
               </div>
             ))}
           </div>
-        </div>
+        </div>}
 
-        <div className="mini-panel">
+        {report && <div className="mini-panel">
           <h3>安全说明</h3>
           <div className="board-grid">
             {report.pack.safetyNotes.map((note) => (
@@ -103,7 +109,7 @@ export function ContentPackPage() {
               </div>
             ))}
           </div>
-        </div>
+        </div>}
       </div>
     </section>
   );

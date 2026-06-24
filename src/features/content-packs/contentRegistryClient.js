@@ -1,25 +1,15 @@
-import { listContentPacks, validateContentPack } from './contentRegistry';
+import { requestLocalJson } from '../../shared/api/localApiClient';
 
-const DEFAULT_API_BASE = 'http://127.0.0.1:4174';
-
-function getApiBase() {
-  return import.meta.env.VITE_RELUM_LOCAL_API_URL || DEFAULT_API_BASE;
-}
-
-export function createStaticContentRegistryReport() {
+export function createUnavailableContentRegistryReport(reason = '本地服务未连接') {
   return {
-    connection: 'static-fallback',
-    packs: listContentPacks(),
-    activeReport: validateContentPack(),
+    connection: 'unavailable',
+    generatedAt: null,
+    error: reason,
+    packs: [],
+    activeReport: null,
   };
 }
 
 export async function fetchContentRegistryReport() {
-  const response = await fetch(`${getApiBase()}/api/content-packs`);
-
-  if (!response.ok) {
-    throw new Error(`本地服务返回 ${response.status}`);
-  }
-
-  return response.json();
+  return requestLocalJson('/api/content-packs');
 }
